@@ -1,4 +1,4 @@
-import { TARIFF } from './plan';
+import { TARIFF, THERMOSTAT } from './plan';
 import { DAY, HOUR, parseClock } from './time';
 
 export type Slot = { on: string; off: string };
@@ -34,7 +34,7 @@ const homeDay: Slot[] = [{ on: '06:45', off: '22:00' }];
 const weekend: Slot[] = [{ on: '07:30', off: '22:30' }];
 
 export const DEFAULT_SETTINGS: Settings = {
-  thermostat: 19,
+  thermostat: THERMOSTAT.setting,
   schedule: [outDay, outDay, homeDay, outDay, homeDay, weekend, weekend],
   gasRate: TARIFF.gasRate,
   efficiency: 88,
@@ -49,7 +49,9 @@ export const DEFAULT_SETTINGS: Settings = {
 export const BOOST_LENGTH = HOUR;
 export const MAX_SLOTS = 4;
 
-const SETTINGS_KEY = 'heat:settings:v1';
+const SETTINGS_KEY = 'heat:settings:v2';
+/** v1 saved the plan's settings on every load, back when the plan said 19°C. */
+const OLD_SETTINGS_KEY = 'heat:settings:v1';
 const OVERRIDES_KEY = 'heat:overrides:v1';
 
 function read<T>(key: string): T | null {
@@ -66,6 +68,14 @@ function write(key: string, value: unknown) {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Private mode or storage full: settings last for this visit only.
+  }
+}
+
+function remove(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Nothing saved to remove.
   }
 }
 
@@ -98,12 +108,24 @@ export function sanitiseSettings(value: Partial<Settings> | null): Settings {
   };
 }
 
+const sameSettings = (a: Settings, b: Settings) => JSON.stringify(a) === JSON.stringify(b);
+
 export function loadSettings(): Settings {
-  return sanitiseSettings(read<Partial<Settings>>(SETTINGS_KEY));
+  const saved = read<Partial<Settings>>(SETTINGS_KEY);
+  if (saved) return sanitiseSettings(saved);
+  const old = sanitiseSettings(read<Partial<Settings>>(OLD_SETTINGS_KEY));
+  // 19°C with nothing else changed is the old plan, saved on first load, not a choice.
+  return sameSettings(old, { ...DEFAULT_SETTINGS, thermostat: 19 }) ? DEFAULT_SETTINGS : old;
 }
 
+/**
+ * Only settings that differ from the plan are kept, so a device that hasn't
+ * changed anything follows the plan when it changes.
+ */
 export function saveSettings(settings: Settings) {
-  write(SETTINGS_KEY, settings);
+  remove(OLD_SETTINGS_KEY);
+  if (sameSettings(settings, DEFAULT_SETTINGS)) remove(SETTINGS_KEY);
+  else write(SETTINGS_KEY, settings);
 }
 
 const cleanPeriods = (value: unknown): Period[] =>

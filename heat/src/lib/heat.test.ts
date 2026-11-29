@@ -78,8 +78,15 @@ describe('overrides', () => {
 });
 
 describe('costs', () => {
-  test('an hour at 5°C outside costs about 9p, as the plan says for January', () => {
-    expect(heatingPencePerHour(DEFAULT_SETTINGS, 5)).toBeCloseTo(8.65, 2);
+  // The plan's cost estimates were made at 19°C.
+  const at19 = { ...DEFAULT_SETTINGS, thermostat: 19 };
+
+  test('an hour at 5°C outside costs about 9p at 19°C, as the plan says for January', () => {
+    expect(heatingPencePerHour(at19, 5)).toBeCloseTo(8.65, 2);
+  });
+
+  test("the plan's 18.5°C costs a little less", () => {
+    expect(heatingPencePerHour(DEFAULT_SETTINGS, 5)).toBeCloseTo(8.32, 2);
   });
 
   test('no heating cost when it is warm outside', () => {
@@ -89,8 +96,8 @@ describe('costs', () => {
   test('an out day in January costs about 45p of heating', () => {
     const from = at('2027-01-11T00:00:00Z');
     const to = at('2027-01-12T00:00:00Z');
-    const intervals = heatingIntervals(DEFAULT_SETTINGS, none, from, to);
-    expect(heatingPence(intervals, from, to, DEFAULT_SETTINGS, () => 5)).toBeCloseTo(41.1, 1);
+    const intervals = heatingIntervals(at19, none, from, to);
+    expect(heatingPence(intervals, from, to, at19, () => 5)).toBeCloseTo(41.1, 1);
   });
 
   test('hot water and the standing charge accrue through the day', () => {
