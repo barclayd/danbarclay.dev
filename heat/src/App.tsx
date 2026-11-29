@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { InfoSheet } from './components/InfoSheet';
+import { Dial } from './components/Dial';
 import { Odometer } from './components/Odometer';
-import { Ring } from './components/Ring';
 import { SettingsSheet } from './components/SettingsSheet';
-import { Timeline } from './components/Timeline';
 import { spendPence } from './lib/cost';
 import { formatPounds, formatTemp } from './lib/format';
 import { heatingIntervals, statusAt, type Status } from './lib/schedule';
@@ -26,8 +25,6 @@ import { fetchWeather, loadCachedWeather, tempAt, WEATHER_TTL, type Weather } fr
 type State = { settings: Settings; overrides: Overrides; now: number };
 type Palette = 'on' | 'off';
 
-const THEME = { on: '#FF8320', off: '#0A1B44' } as const;
-
 const paletteOf = (status: Status): Palette => (status.kind === 'on' ? 'on' : 'off');
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,17 +36,14 @@ export function App() {
   });
   const [weather, setWeather] = useState<Weather | null>(loadCachedWeather);
   const [sheet, setSheet] = useState<'info' | 'settings' | null>(null);
-  const ringRef = useRef<HTMLDivElement>(null);
+  const dialRef = useRef<HTMLDivElement>(null);
 
   const { settings, overrides, now } = state;
   const status = statusAt(settings, overrides, now);
   const palette = paletteOf(status);
 
-  // Opening the page while the heating's on lights it up from the dial outwards.
-  const [ignite, setIgnite] = useState(palette === 'on');
-
   // Every change goes through here. When the heating flips between on and off,
-  // the new colour floods out from the dial; otherwise the update is instant.
+  // the new colour floods out from the screen; otherwise the update is instant.
   const stateRef = useRef(state);
   stateRef.current = state;
   const update = useCallback((patch: Partial<State>) => {
@@ -98,11 +92,9 @@ export function App() {
     return () => controller.abort();
   }, [stale]);
 
-  // Colour the page and the browser chrome before paint, so there's no flash.
+  // Colour the screen and the glow before paint, so there's no flash.
   useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.dataset.state = palette;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME[palette]);
+    document.documentElement.dataset.state = palette;
   }, [palette]);
 
   const headline = describe(status, now);
@@ -110,14 +102,14 @@ export function App() {
     document.title = headline;
   }, [headline]);
 
-  // The flood and first-load ignition start from the middle of the dial.
+  // The flood and the glow behind the thermostat start from the middle of its screen.
   useLayoutEffect(() => {
     const place = () => {
-      const box = ringRef.current?.getBoundingClientRect();
+      const box = dialRef.current?.getBoundingClientRect();
       if (!box) return;
       const root = document.documentElement;
-      root.style.setProperty('--ring-x', `${box.left + box.width / 2}px`);
-      root.style.setProperty('--ring-y', `${box.top + box.height / 2}px`);
+      root.style.setProperty('--dial-x', `${box.left + box.width / 2}px`);
+      root.style.setProperty('--dial-y', `${box.top + box.height / 2}px`);
     };
     place();
     window.addEventListener('resize', place);
@@ -158,7 +150,6 @@ export function App() {
             <circle className="dot" cx="12" cy="7.6" r="0.6" />
           </svg>
         </button>
-        {outside !== null && <span className="outside">{formatTemp(Math.round(outside))} outside</span>}
         <button type="button" className="icon-button" onClick={() => setSheet('settings')} aria-label="Settings">
           <svg viewBox="0 0 24 24" aria-hidden>
             <path d="M4 8h10M18 8h2M4 16h2M10 16h10" />
@@ -168,51 +159,49 @@ export function App() {
         </button>
       </header>
 
-      <main className="dial" key={status.kind}>
+      <main className="main">
         <p className="sr-only" aria-live="polite">
           {headline}
         </p>
-        <Face status={status} now={now} settings={settings} ringRef={ringRef} />
+        <Dial ref={dialRef} dayStart={dayStart} dayEnd={dayEnd} intervals={spend.todayIntervals} now={now} outside={outside}>
+          <Face key={status.kind} status={status} now={now} settings={settings} />
+        </Dial>
 
-        <dl className={`stats stats-${status.kind === 'on' ? 2 : 3}`}>
-          {status.kind === 'on' ? (
-            <>
-              <Stat label="Spent so far" value={spend.today} />
-              <Stat label="Likely today" value={spend.likely} />
-            </>
-          ) : (
-            <>
-              <Stat label="Today" value={spend.today} />
-              <Stat label="This week" value={spend.week} />
-              <Stat label="This month" value={spend.month} />
-            </>
-          )}
-        </dl>
+        <div className="below" key={status.kind}>
+          <dl className="stats">
+            {status.kind === 'on' ? (
+              <>
+                <Stat label="Spent so far" value={spend.today} />
+                <Stat label="Likely today" value={spend.likely} />
+              </>
+            ) : (
+              <>
+                <Stat label="Today" value={spend.today} />
+                <Stat label="This week" value={spend.week} />
+                <Stat label="This month" value={spend.month} />
+              </>
+            )}
+          </dl>
 
-        <div className="actions">
-          {status.kind === 'on' && status.boost && (
-            <button type="button" className="pill" onClick={() => update({ overrides: cancelBoost(overrides, Date.now()) })}>
-              Cancel boost
-            </button>
-          )}
-          {status.kind === 'off' && (
-            <button type="button" className="pill" onClick={() => update({ overrides: startBoost(overrides, Date.now()), now: Date.now() })}>
-              Boost for an hour
-            </button>
-          )}
-          {status.kind === 'away' && (
-            <button type="button" className="pill" onClick={() => update({ overrides: setAway(overrides, false, Date.now()), now: Date.now() })}>
-              I'm home
-            </button>
-          )}
+          <div className="actions">
+            {status.kind === 'on' && status.boost && (
+              <button type="button" className="pill" onClick={() => update({ overrides: cancelBoost(overrides, Date.now()) })}>
+                Cancel boost
+              </button>
+            )}
+            {status.kind === 'off' && (
+              <button type="button" className="pill" onClick={() => update({ overrides: startBoost(overrides, Date.now()), now: Date.now() })}>
+                Boost for an hour
+              </button>
+            )}
+            {status.kind === 'away' && (
+              <button type="button" className="pill" onClick={() => update({ overrides: setAway(overrides, false, Date.now()), now: Date.now() })}>
+                I'm home
+              </button>
+            )}
+          </div>
         </div>
       </main>
-
-      <footer className="foot">
-        <Timeline dayStart={dayStart} dayEnd={dayEnd} intervals={spend.todayIntervals} now={now} />
-      </footer>
-
-      {ignite && <div className="ignition" aria-hidden onAnimationEnd={() => setIgnite(false)} />}
 
       <InfoSheet open={sheet === 'info'} onClose={() => setSheet(null)} settings={settings} />
       <SettingsSheet
@@ -227,28 +216,14 @@ export function App() {
   );
 }
 
-function Face({
-  status,
-  now,
-  settings,
-  ringRef,
-}: {
-  status: Status;
-  now: number;
-  settings: Settings;
-  ringRef: React.RefObject<HTMLDivElement | null>;
-}) {
+/** What the screen says: a small label, one big figure and a line under it. */
+function Face({ status, now, settings }: { status: Status; now: number; settings: Settings }) {
   if (status.kind === 'on') {
-    const left = (status.until - now) / (status.until - status.since);
     const day = formatDay(status.until, now);
     return (
       <>
-        <p className="label">{status.boost ? 'Boosting' : 'Heating on'}</p>
-        <Ring progress={left} ref={ringRef}>
-          <span className="numeral" data-len={formatTemp(settings.thermostat).length}>
-            {formatTemp(settings.thermostat)}
-          </span>
-        </Ring>
+        <p className="label">{status.boost ? 'Boosting' : 'Heating'}</p>
+        <Degrees value={settings.thermostat} />
         <p className="sub">
           Off at {formatClock(status.until)}
           {day !== 'today' && ` ${day}`}
@@ -261,12 +236,10 @@ function Face({
     return (
       <>
         <p className="label">Heating off</p>
-        <Ring progress={null} ref={ringRef}>
-          <span className="numeral" data-len={4}>
-            Away
-          </span>
-        </Ring>
-        <p className="sub">Timer paused until you're home</p>
+        <p className="numeral" data-len={4}>
+          Away
+        </p>
+        <p className="sub">Timer paused</p>
       </>
     );
   }
@@ -275,28 +248,37 @@ function Face({
     return (
       <>
         <p className="label">Heating off</p>
-        <Ring progress={null} ref={ringRef}>
-          <span className="numeral" data-len={3}>
-            Off
-          </span>
-        </Ring>
-        <p className="sub">Nothing on the timer this week</p>
+        <p className="numeral" data-len={3}>
+          Off
+        </p>
+        <p className="sub">Nothing on the timer</p>
       </>
     );
   }
 
-  const done = (now - status.since) / (status.next - status.since);
   const clock = formatClock(status.next);
   return (
     <>
       <p className="label">Heating off</p>
-      <Ring progress={done} ref={ringRef}>
-        <span className="numeral" data-len={clock.length}>
-          {clock}
-        </span>
-      </Ring>
+      <p className="numeral" data-len={clock.length}>
+        {clock}
+      </p>
       <p className="sub">Comes on {formatDay(status.next, now)}</p>
     </>
+  );
+}
+
+/** The thermostat setting the way the dial shows it: 19, or 19 with a small 5 for 19.5. */
+function Degrees({ value }: { value: number }) {
+  const whole = Math.trunc(value);
+  return (
+    <p className="numeral" data-len={String(whole).length}>
+      <span aria-hidden>
+        {whole}
+        {value !== whole && <span className="half">5</span>}
+      </span>
+      <span className="sr-only">{formatTemp(value)}</span>
+    </p>
   );
 }
 
