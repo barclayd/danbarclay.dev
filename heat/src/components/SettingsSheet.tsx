@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { formatTemp } from '../lib/format';
+import { THERMOSTAT } from '../lib/plan';
 import { DEFAULT_SETTINGS, MAX_SLOTS, type Settings, type Slot } from '../lib/settings';
 import { parseClock } from '../lib/time';
 import { Sheet } from './Sheet';
@@ -34,15 +35,28 @@ export function SettingsSheet({ open, onClose, settings, onChange, away, onAway 
   };
 
   const stepTemp = (delta: number) => set('thermostat', Math.min(25, Math.max(10, settings.thermostat + delta)));
+  const chilly = settings.thermostat < THERMOSTAT.fallback;
 
   return (
     <Sheet open={open} onClose={onClose} title="Settings" className="sheet-settings">
       <section className="group">
         <div className="thermostat">
-          <span className="field-label" id="thermostat-label">
-            Thermostat
+          <span>
+            <span className="field-label" id="thermostat-label">
+              Thermostat
+            </span>
+            {chilly && (
+              <span className="field-hint" id="thermostat-hint">
+                Cold at your desk? Turn it up to {formatTemp(THERMOSTAT.fallback)}
+              </span>
+            )}
           </span>
-          <div className="stepper" role="group" aria-labelledby="thermostat-label">
+          <div
+            className="stepper"
+            role="group"
+            aria-labelledby="thermostat-label"
+            aria-describedby={chilly ? 'thermostat-hint' : undefined}
+          >
             <button type="button" onClick={() => stepTemp(-0.5)} aria-label="Half a degree cooler" disabled={settings.thermostat <= 10}>
               <svg viewBox="0 0 24 24" aria-hidden>
                 <path d="M6 12h12" />

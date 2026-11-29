@@ -76,7 +76,7 @@ export function InfoSheet({ open, onClose, settings }: { open: boolean; onClose:
       <h3>How the estimates work</h3>
       <ul className="how">
         <li>Each hour on your timer is priced by how cold it was outside that hour, using Open-Meteo.</li>
-        <li>The flat's heat loss is set so the plan's timer costs about 9p an hour in January and £150 a year.</li>
+        <li>The flat's heat loss is fitted to the plan's estimates: about 9p an hour in January and £150 a year, at 19°C.</li>
         <li>
           {settings.includeHotWater ? `Hot water (${settings.hotWater} kWh of gas a day)` : 'Hot water is left out'}
           {settings.includeStanding ? ` and the gas standing charge (${settings.standingCharge}p a day) are` : ''}
