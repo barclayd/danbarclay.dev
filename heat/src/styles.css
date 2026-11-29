@@ -1,0 +1,1024 @@
+/* Heating: a round thermostat on a black wall.
+   One typeface, Figtree. The screen glows orange when the boiler's on and
+   blue when it's off; everything around it stays black, white and grey. */
+
+:root {
+  --orange: #ff6512;
+  --orange-deep: #ea4f05;
+  --blue: #2466ee;
+  --blue-deep: #1a4dcc;
+  --white: #ffffff;
+  --muted: rgb(255 255 255 / 0.58);
+  --faint: rgb(255 255 255 / 0.32);
+  --line: rgb(255 255 255 / 0.12);
+  --panel: #171717;
+  --field: #242424;
+
+  /* A damped spring: overshoots a little, then settles. */
+  --spring: linear(
+    0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159,
+    1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%,
+    0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1
+  );
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --font: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Off by default, so the first paint before React is the calm one. */
+  --screen: var(--blue);
+  --screen-deep: var(--blue-deep);
+  color-scheme: dark;
+}
+
+:root[data-state='on'] {
+  --screen: var(--orange);
+  --screen-deep: var(--orange-deep);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: #000;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: #000;
+  color: var(--white);
+  font-family: var(--font);
+  font-size: 1rem;
+  font-weight: 450;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The screen lights the wall behind it. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    circle min(78vw, 560px) at var(--dial-x, 50%) var(--dial-y, 42%),
+    color-mix(in oklab, var(--screen) 26%, #000),
+    color-mix(in oklab, var(--screen) 8%, #000) 55%,
+    #000
+  );
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Layout ---------- */
+
+.app {
+  min-height: 100dvh;
+  max-width: 640px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -10px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  transition:
+    color 0.2s,
+    transform 0.4s var(--spring);
+}
+
+@media (hover: hover) {
+  .icon-button:hover {
+    color: var(--white);
+  }
+}
+
+.icon-button:active {
+  transform: scale(0.88);
+}
+
+.icon-button svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.icon-button .dot {
+  fill: currentColor;
+  stroke-width: 1.4;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(24px, 5dvh, 44px);
+  padding-block: 8px 12px;
+  text-align: center;
+}
+
+.below {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+}
+
+/* ---------- The thermostat ---------- */
+
+.device {
+  --size: min(86vw, 50dvh, 420px);
+  flex: none;
+  width: var(--size);
+  aspect-ratio: 1;
+  padding: calc(var(--size) * 0.028);
+  border-radius: 50%;
+  /* Brushed steel: light catching the ring at a few points as it goes round. */
+  background:
+    radial-gradient(circle at 50% 0%, rgb(255 255 255 / 0.35), transparent 45%),
+    conic-gradient(
+      from 20deg,
+      #8d9196,
+      #eef0f2 8%,
+      #9a9ea3 20%,
+      #6c7075 32%,
+      #c9ccd0 44%,
+      #f4f5f6 52%,
+      #8e9297 62%,
+      #5f6368 74%,
+      #b6babe 86%,
+      #8d9196
+    );
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.05),
+    0 30px 70px -20px rgb(0 0 0 / 0.9);
+}
+
+.bezel {
+  --rim: calc(var(--size) * 0.082);
+  position: relative;
+  height: 100%;
+  padding: var(--rim);
+  border-radius: 50%;
+  /* Black glass, with a soft reflection across the top. */
+  background:
+    radial-gradient(ellipse 70% 40% at 50% 8%, rgb(255 255 255 / 0.09), transparent 70%),
+    radial-gradient(circle at 50% 50%, #0c0c0d 60%, #1a1a1c 92%, #050505);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.9),
+    inset 0 3px 8px rgb(0 0 0 / 0.9);
+}
+
+.bezel-mark {
+  position: absolute;
+  top: calc(var(--rim) / 2);
+  left: 50%;
+  translate: -50% -50%;
+  font-size: max(10px, calc(var(--size) * 0.03));
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+}
+
+.disc {
+  position: relative;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  container-type: inline-size;
+  background: radial-gradient(circle at 50% 38%, var(--screen) 55%, var(--screen-deep));
+  box-shadow: 0 0 calc(var(--size) * 0.05) color-mix(in oklab, var(--screen) 45%, transparent);
+  /* First load: the screen wakes from the middle out. */
+  animation: wake 0.9s var(--ease-out) backwards;
+}
+
+@keyframes wake {
+  from {
+    clip-path: circle(0% at 50% 50%);
+  }
+  to {
+    clip-path: circle(50% at 50% 50%);
+  }
+}
+
+.ticks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tick {
+  stroke: var(--white);
+  stroke-width: 0.9;
+  stroke-opacity: 0.34;
+  transition:
+    stroke-opacity 0.5s,
+    stroke-width 0.5s;
+  /* They come on in turn, midnight round to midnight. */
+  animation: fade-in 0.5s calc(0.15s + var(--i) * 3.5ms) ease-out backwards;
+}
+
+.tick.is-lit {
+  stroke-width: 1.7;
+  stroke-opacity: 1;
+}
+
+.tick.is-hidden {
+  stroke-opacity: 0;
+}
+
+.now-mark {
+  stroke: var(--white);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  transform: rotate(var(--a));
+  transform-origin: 100px 100px;
+  transition: transform 1.5s 0.25s var(--spring);
+}
+
+@starting-style {
+  .now-mark {
+    transform: rotate(-150deg);
+  }
+}
+
+.now-label {
+  fill: var(--white);
+  font-family: var(--font);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  animation: fade-in 0.5s 1.4s ease-out backwards;
+}
+
+.disc-face {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1.5cqi;
+  padding-bottom: 2cqi;
+}
+
+.label {
+  margin: 0;
+  font-size: 5.4cqi;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-indent: 0.16em;
+  animation: rise 0.6s 0.2s var(--ease-out) backwards;
+}
+
+.numeral {
+  margin: 0;
+  font-size: 40cqi;
+  font-weight: 400;
+  line-height: 0.82;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  animation: rise 0.7s 0.1s var(--ease-out) backwards;
+}
+
+.numeral[data-len='1'] {
+  font-size: 44cqi;
+}
+
+.numeral[data-len='3'] {
+  font-size: 30cqi;
+}
+
+/* "Away" has a descender, so it gets room the digits don't need. */
+.numeral[data-len='4'] {
+  font-size: 25cqi;
+  line-height: 1.05;
+}
+
+.numeral[data-len='5'] {
+  font-size: 23cqi;
+}
+
+/* Half a degree is a small 5 up by the shoulder of the number. */
+.half {
+  display: inline-block;
+  margin-left: 0.03em;
+  font-size: 0.34em;
+  font-weight: 500;
+  letter-spacing: 0;
+  vertical-align: top;
+  translate: 0 0.12em;
+}
+
+.sub {
+  margin: 0;
+  font-size: 5.6cqi;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgb(255 255 255 / 0.86);
+  animation: rise 0.6s 0.3s var(--ease-out) backwards;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+/* ---------- Spend ---------- */
+
+.stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px clamp(20px, 8vw, 48px);
+  margin: 0;
+  animation: rise 0.6s 0.35s var(--ease-out) backwards;
+}
+
+.stat dt {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.stat dd {
+  margin: 4px 0 0;
+  font-size: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.odometer {
+  display: inline-flex;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.odometer-slot {
+  display: inline-block;
+  height: 1.1em;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+}
+
+.odometer-reel {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--digit) * -1.1em));
+  transition: transform 1.3s var(--spring);
+}
+
+.odometer-reel > span {
+  height: 1.1em;
+}
+
+/* Pennies settle first, pounds after, like the drum of a meter. */
+.odometer-slot:nth-last-child(3) .odometer-reel {
+  transition-delay: 60ms;
+}
+.odometer-slot:nth-last-child(4) .odometer-reel,
+.odometer-slot:nth-last-child(5) .odometer-reel {
+  transition-delay: 120ms;
+}
+
+@starting-style {
+  .odometer-reel {
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Actions ---------- */
+
+.actions {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: rise 0.6s 0.45s var(--ease-out) backwards;
+}
+
+.pill {
+  min-height: 48px;
+  padding: 12px 26px;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    transform 0.4s var(--spring);
+}
+
+@media (hover: hover) {
+  .pill:hover {
+    border-color: rgb(255 255 255 / 0.5);
+    background: rgb(255 255 255 / 0.08);
+  }
+}
+
+.pill:active {
+  transform: scale(0.95);
+}
+
+/* ---------- Colour flood between on and off ---------- */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+}
+
+:root[data-flood]::view-transition-old(root) {
+  animation: none;
+}
+
+:root[data-flood]::view-transition-new(root) {
+  animation: flood 0.95s var(--ease-out) both;
+}
+
+@keyframes flood {
+  from {
+    clip-path: circle(0 at var(--dial-x, 50%) var(--dial-y, 42%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--dial-x, 50%) var(--dial-y, 42%));
+  }
+}
+
+/* ---------- Sheets ---------- */
+
+.sheet {
+  width: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--white);
+  overflow: visible;
+  translate: 0 100%;
+  transition:
+    translate 0.45s var(--ease-out),
+    overlay 0.45s allow-discrete,
+    display 0.45s allow-discrete;
+}
+
+.sheet[open] {
+  translate: 0 0;
+}
+
+@starting-style {
+  .sheet[open] {
+    translate: 0 100%;
+  }
+}
+
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition:
+    background-color 0.45s,
+    overlay 0.45s allow-discrete,
+    display 0.45s allow-discrete;
+}
+
+.sheet[open]::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+@starting-style {
+  .sheet[open]::backdrop {
+    background: rgb(0 0 0 / 0);
+  }
+}
+
+.sheet-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: min(90dvh, 860px);
+  border-radius: 28px 28px 0 0;
+  background: var(--panel);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 -12px 48px rgb(0 0 0 / 0.5);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 14px 6px 24px;
+}
+
+.sheet-head h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.sheet-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.08);
+  transition: transform 0.4s var(--spring);
+}
+
+.sheet-close:active {
+  transform: scale(0.88);
+}
+
+.sheet-close svg,
+.stepper svg,
+.slot-remove svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 24px max(28px, env(safe-area-inset-bottom));
+  font-size: 0.9875rem;
+  line-height: 1.5;
+}
+
+.sheet-body h3 {
+  margin: 0 0 10px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.sheet-body p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.sheet-body a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+@media (min-width: 720px) {
+  .sheet {
+    width: min(560px, 100% - 48px);
+    margin: auto;
+    translate: 0 0;
+    opacity: 0;
+    scale: 0.96;
+    transition:
+      opacity 0.3s var(--ease-out),
+      scale 0.45s var(--spring),
+      overlay 0.45s allow-discrete,
+      display 0.45s allow-discrete;
+  }
+
+  .sheet[open] {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+
+  @starting-style {
+    .sheet[open] {
+      opacity: 0;
+      scale: 0.96;
+      translate: 0 0;
+    }
+  }
+
+  .sheet-panel {
+    max-height: min(86dvh, 860px);
+    border-radius: 28px;
+  }
+}
+
+/* ---------- Your tariff ---------- */
+
+.lede {
+  font-size: 1.0625rem;
+  margin-bottom: 22px !important;
+}
+
+.rates {
+  margin-top: 6px;
+}
+
+.rates dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.rate dt {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.rate.is-yours dt {
+  color: var(--white);
+  font-weight: 600;
+}
+
+.rate dd {
+  display: grid;
+  grid-template-columns: 1fr 4rem;
+  align-items: center;
+  gap: 12px;
+  margin: 3px 0 0;
+}
+
+.rate-bar {
+  display: block;
+  width: calc(var(--w) * 100%);
+  height: 12px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.2);
+  transform-origin: left;
+  transition: transform 1s var(--spring);
+}
+
+.rate.is-yours .rate-bar {
+  background: var(--orange);
+}
+
+.rate:nth-child(2) .rate-bar {
+  transition-delay: 0.08s;
+}
+
+.rate:nth-child(3) .rate-bar {
+  transition-delay: 0.16s;
+}
+
+@starting-style {
+  .sheet[open] .rate-bar {
+    transform: scaleX(0);
+  }
+}
+
+.rate-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.note {
+  margin: 12px 0 26px !important;
+  color: var(--muted);
+}
+
+.facts {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0;
+  margin-bottom: 22px;
+  border-block: 1px solid var(--line);
+}
+
+.how {
+  margin: 0 0 22px;
+  padding-left: 1.1em;
+  display: grid;
+  gap: 8px;
+}
+
+.how li::marker {
+  color: var(--orange);
+}
+
+.sources {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+/* ---------- Settings ---------- */
+
+.group {
+  padding-block: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.group:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.field-label {
+  font-weight: 600;
+}
+
+.field-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.thermostat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 8px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 50%;
+  background: var(--field);
+  transition: transform 0.4s var(--spring);
+}
+
+.stepper button:active {
+  transform: scale(0.88);
+}
+
+.stepper button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.stepper output {
+  min-width: 3.4ch;
+  font-size: 1.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--orange);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+
+.toggle input {
+  flex: none;
+  appearance: none;
+  position: relative;
+  width: 52px;
+  height: 32px;
+  margin: 0;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.2);
+  cursor: pointer;
+  transition: background-color 0.25s;
+}
+
+.toggle input::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+  transition: translate 0.45s var(--spring);
+}
+
+.toggle input:checked {
+  background: var(--orange);
+}
+
+.toggle input:checked::before {
+  translate: 20px 0;
+}
+
+.number {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 8px;
+}
+
+.number-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.number-input input,
+.slot input {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--white);
+}
+
+.number-input input {
+  width: 5.2rem;
+  padding: 9px 12px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 12px;
+  background: var(--field);
+  text-align: right;
+}
+
+/* A fixed width so the inputs line up whatever the unit says. */
+.number-unit {
+  width: 5.4em;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.days {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  align-items: start;
+  gap: 8px;
+}
+
+.day-name {
+  padding-top: 9px;
+  font-weight: 600;
+}
+
+.day-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.day-off {
+  padding: 9px 0;
+  color: var(--muted);
+}
+
+.slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 2px 2px 10px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 14px;
+  background: var(--field);
+}
+
+.slot input {
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  font-size: 0.9375rem;
+}
+
+.slot input::-webkit-calendar-picker-indicator {
+  opacity: 0.4;
+}
+
+.slot-to {
+  padding-inline: 2px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.slot-remove {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+
+.slot-remove svg {
+  width: 16px;
+  height: 16px;
+}
+
+.slot-add {
+  padding: 7px 12px;
+  border: 1px dashed rgb(255 255 255 / 0.24);
+  border-radius: 14px;
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.settings-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.link-button {
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--orange);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Less motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
