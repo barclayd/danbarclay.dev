@@ -1,0 +1,1068 @@
+/* Heating: a thermostat for the timer.
+   On is a hot kiln: ember ground, red type stretched wide.
+   Off is a winter night: navy ground, frost type pulled narrow. */
+
+:root {
+  --ember: #ff8320;
+  --kiln: #a51200;
+  --oxblood: #740800;
+  --night: #0a1b44;
+  --frost: #f2f6ff;
+  --white: #ffffff;
+
+  --night-60: rgb(10 27 68 / 0.66);
+  --night-20: rgb(10 27 68 / 0.18);
+  --night-10: rgb(10 27 68 / 0.1);
+
+  /* A damped spring: overshoots a little, then settles. */
+  --spring: linear(
+    0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159,
+    1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%,
+    0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1
+  );
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --font: 'Anybody Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Off by default, so the first paint before React is the calm one. */
+  --bg: var(--night);
+  --ink: var(--frost);
+  --ink-soft: rgb(242 246 255 / 0.74);
+  --stretch: 62%;
+  --stretch-text: 88%;
+  --weight: 700;
+  color-scheme: dark;
+}
+
+:root[data-state='on'] {
+  --bg: var(--ember);
+  --ink: var(--kiln);
+  --ink-soft: var(--oxblood);
+  --stretch: 140%;
+  --stretch-text: 112%;
+  --weight: 800;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2.5px solid currentColor;
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Layout ---------- */
+
+.app {
+  min-height: 100dvh;
+  max-width: 640px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink-soft);
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -10px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  transition: transform 0.4s var(--spring);
+}
+
+.icon-button:active {
+  transform: scale(0.88);
+}
+
+.icon-button svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.icon-button .dot {
+  fill: currentColor;
+  stroke-width: 1.4;
+}
+
+.outside {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-stretch: var(--stretch-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-block: 12px 20px;
+  text-align: center;
+}
+
+.label {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 650;
+  font-stretch: var(--stretch-text);
+  color: var(--ink-soft);
+  animation: rise 0.6s 0.1s var(--ease-out) both;
+}
+
+.sub {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  font-stretch: var(--stretch-text);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  animation: rise 0.6s 0.25s var(--ease-out) both;
+}
+
+/* ---------- The dial ---------- */
+
+.ring {
+  position: relative;
+  width: min(80vw, 50dvh, 440px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  color: var(--ink);
+}
+
+.ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ring-track {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  opacity: 0.2;
+}
+
+.ring-arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - var(--p));
+  transform: rotate(-90deg);
+  transform-origin: 50px 50px;
+  transition: stroke-dashoffset 1.8s var(--ease-out);
+}
+
+.ring-head {
+  transform: rotate(calc(var(--p) * 360deg));
+  transform-origin: 50px 50px;
+  transition: transform 1.8s var(--ease-out);
+}
+
+.ring-head circle {
+  fill: currentColor;
+  stroke: var(--bg);
+  stroke-width: 1.4;
+  paint-order: stroke;
+}
+
+@starting-style {
+  .ring-arc {
+    stroke-dashoffset: 1;
+  }
+  .ring-head {
+    transform: rotate(0deg);
+  }
+}
+
+.ring-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.numeral {
+  display: block;
+  font-size: 33cqi;
+  font-weight: var(--weight);
+  font-stretch: var(--stretch);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  /* Optical centring: numerals sit a touch low against the circle. */
+  translate: 0 -0.03em;
+  animation:
+    ignite 1.1s var(--spring) both,
+    appear 0.25s ease-out both;
+}
+
+.numeral[data-len='4'] {
+  font-size: 30cqi;
+}
+
+.numeral[data-len='5'] {
+  font-size: 27cqi;
+}
+
+:root[data-state='on'] .numeral[data-len='4'] {
+  font-size: 23cqi;
+}
+
+:root[data-state='on'] .numeral[data-len='5'] {
+  font-size: 19cqi;
+}
+
+/* When the boiler's running the numeral breathes, like a flame. */
+:root[data-state='on'] .numeral {
+  animation:
+    ignite 1.1s var(--spring) both,
+    appear 0.25s ease-out both,
+    breathe 5s 1.4s ease-in-out infinite;
+}
+
+@keyframes ignite {
+  from {
+    scale: 0.45;
+    font-stretch: 100%;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    font-weight: 900;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* ---------- Spend ---------- */
+
+.stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px clamp(16px, 6vw, 40px);
+  margin: 6px 0 0;
+  animation: rise 0.6s 0.35s var(--ease-out) both;
+}
+
+.stat dt {
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-stretch: var(--stretch-text);
+  color: var(--ink-soft);
+}
+
+.stat dd {
+  margin: 2px 0 0;
+  font-size: 1.75rem;
+  font-weight: 750;
+  font-stretch: var(--stretch-text);
+  color: var(--ink);
+}
+
+.stats-2 .stat dd {
+  font-size: 2rem;
+}
+
+.odometer {
+  display: inline-flex;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.odometer-slot {
+  display: inline-block;
+  height: 1.1em;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+}
+
+.odometer-reel {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--digit) * -1.1em));
+  transition: transform 1.3s var(--spring);
+}
+
+.odometer-reel > span {
+  height: 1.1em;
+}
+
+/* Pennies settle first, pounds after, like the drum of a meter. */
+.odometer-slot:nth-last-child(3) .odometer-reel {
+  transition-delay: 60ms;
+}
+.odometer-slot:nth-last-child(4) .odometer-reel,
+.odometer-slot:nth-last-child(5) .odometer-reel {
+  transition-delay: 120ms;
+}
+
+@starting-style {
+  .odometer-reel {
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Actions ---------- */
+
+.actions {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: rise 0.6s 0.45s var(--ease-out) both;
+}
+
+.pill {
+  min-height: 48px;
+  padding: 12px 24px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 700;
+  font-stretch: var(--stretch-text);
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    transform 0.4s var(--spring);
+}
+
+@media (hover: hover) {
+  .pill:hover {
+    background: var(--ink);
+    color: var(--bg);
+  }
+}
+
+.pill:active {
+  transform: scale(0.95);
+}
+
+/* ---------- Today ---------- */
+
+.foot {
+  padding-top: 4px;
+}
+
+.timeline {
+  margin: 0;
+}
+
+.timeline-bar {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.timeline-slot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 50%, transparent);
+  transform-origin: left;
+  transition:
+    transform 1s var(--ease-out),
+    left 0.6s var(--ease-out),
+    width 0.6s var(--ease-out);
+}
+
+.timeline-slot.is-now {
+  background: var(--ink);
+}
+
+@starting-style {
+  .timeline-slot {
+    transform: scaleX(0);
+  }
+}
+
+.timeline-now {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.timeline-marks {
+  position: relative;
+  height: 1.3em;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.timeline-marks span {
+  position: absolute;
+  translate: -50% 0;
+}
+
+.timeline-marks span:first-child {
+  translate: 0 0;
+}
+
+.timeline-marks span:last-child {
+  translate: -100% 0;
+}
+
+/* ---------- Colour flood between on and off ---------- */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+}
+
+:root[data-flood]::view-transition-old(root) {
+  animation: none;
+}
+
+:root[data-flood]::view-transition-new(root) {
+  animation: flood 0.95s var(--ease-out) both;
+}
+
+@keyframes flood {
+  from {
+    clip-path: circle(0 at var(--ring-x, 50%) var(--ring-y, 45%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--ring-x, 50%) var(--ring-y, 45%));
+  }
+}
+
+/* First load while the heating's on: the ember spreads out from the dial. */
+@property --hole {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.ignition {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: var(--night);
+  mask-image: radial-gradient(
+    circle at var(--ring-x, 50%) var(--ring-y, 45%),
+    transparent var(--hole),
+    #000 calc(var(--hole) + 1px)
+  );
+  animation: open-hole 1.1s 0.15s var(--ease-out) both;
+}
+
+@keyframes open-hole {
+  to {
+    --hole: 150vmax;
+  }
+}
+
+/* ---------- Sheets ---------- */
+
+.sheet {
+  color-scheme: light;
+  width: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--night);
+  overflow: visible;
+  translate: 0 100%;
+  transition:
+    translate 0.45s var(--ease-out),
+    overlay 0.45s allow-discrete,
+    display 0.45s allow-discrete;
+}
+
+.sheet[open] {
+  translate: 0 0;
+}
+
+@starting-style {
+  .sheet[open] {
+    translate: 0 100%;
+  }
+}
+
+.sheet::backdrop {
+  background: rgb(10 27 68 / 0);
+  transition:
+    background-color 0.45s,
+    overlay 0.45s allow-discrete,
+    display 0.45s allow-discrete;
+}
+
+.sheet[open]::backdrop {
+  background: rgb(10 27 68 / 0.5);
+}
+
+@starting-style {
+  .sheet[open]::backdrop {
+    background: rgb(10 27 68 / 0);
+  }
+}
+
+.sheet-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: min(90dvh, 860px);
+  border-radius: 28px 28px 0 0;
+  background: var(--frost);
+  box-shadow: 0 -12px 48px rgb(10 27 68 / 0.25);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 14px 6px 24px;
+}
+
+.sheet-head h2 {
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1.1;
+}
+
+.sheet-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--night-10);
+  color: var(--night);
+  transition: transform 0.4s var(--spring);
+}
+
+.sheet-close:active {
+  transform: scale(0.88);
+}
+
+.sheet-close svg,
+.stepper svg,
+.slot-remove svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 24px max(28px, env(safe-area-inset-bottom));
+  font-size: 0.9875rem;
+  line-height: 1.5;
+}
+
+.sheet-body h3 {
+  margin: 0 0 10px;
+  font-size: 1.0625rem;
+  font-weight: 750;
+  font-stretch: 108%;
+}
+
+.sheet-body p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.sheet-body a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+@media (min-width: 720px) {
+  .sheet {
+    width: min(560px, 100% - 48px);
+    margin: auto;
+    translate: 0 0;
+    opacity: 0;
+    scale: 0.96;
+    transition:
+      opacity 0.3s var(--ease-out),
+      scale 0.45s var(--spring),
+      overlay 0.45s allow-discrete,
+      display 0.45s allow-discrete;
+  }
+
+  .sheet[open] {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+
+  @starting-style {
+    .sheet[open] {
+      opacity: 0;
+      scale: 0.96;
+      translate: 0 0;
+    }
+  }
+
+  .sheet-panel {
+    max-height: min(86dvh, 860px);
+    border-radius: 28px;
+  }
+}
+
+/* ---------- Your tariff ---------- */
+
+.lede {
+  font-size: 1.0625rem;
+  margin-bottom: 22px !important;
+}
+
+.rates {
+  margin-top: 6px;
+}
+
+.rates dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.rate dt {
+  font-size: 0.875rem;
+  color: var(--night-60);
+}
+
+.rate.is-yours dt {
+  color: var(--night);
+  font-weight: 700;
+}
+
+.rate dd {
+  display: grid;
+  grid-template-columns: 1fr 4rem;
+  align-items: center;
+  gap: 12px;
+  margin: 3px 0 0;
+}
+
+.rate-bar {
+  display: block;
+  width: calc(var(--w) * 100%);
+  height: 12px;
+  border-radius: 6px;
+  background: var(--night-20);
+  transform-origin: left;
+  transition: transform 1s var(--spring);
+}
+
+.rate.is-yours .rate-bar {
+  background: var(--ember);
+}
+
+.rate:nth-child(2) .rate-bar {
+  transition-delay: 0.08s;
+}
+
+.rate:nth-child(3) .rate-bar {
+  transition-delay: 0.16s;
+}
+
+@starting-style {
+  .sheet[open] .rate-bar {
+    transform: scaleX(0);
+  }
+}
+
+.rate-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.note {
+  margin: 12px 0 26px !important;
+  color: var(--night-60);
+}
+
+.facts {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0;
+  margin-bottom: 22px;
+  border-block: 1px solid var(--night-10);
+}
+
+.how {
+  margin: 0 0 22px;
+  padding-left: 1.1em;
+  display: grid;
+  gap: 8px;
+}
+
+.how li::marker {
+  color: var(--kiln);
+}
+
+.sources {
+  font-size: 0.8125rem;
+  color: var(--night-60);
+}
+
+/* ---------- Settings ---------- */
+
+.group {
+  padding-block: 18px;
+  border-top: 1px solid var(--night-10);
+}
+
+.group:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.field-label {
+  font-weight: 650;
+}
+
+.field-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--night-60);
+}
+
+.thermostat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 8px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--night-20);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--night);
+  transition: transform 0.4s var(--spring);
+}
+
+.stepper button:active {
+  transform: scale(0.88);
+}
+
+.stepper button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.stepper output {
+  min-width: 3.4ch;
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-stretch: 125%;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--kiln);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+
+.toggle input {
+  flex: none;
+  appearance: none;
+  position: relative;
+  width: 52px;
+  height: 32px;
+  margin: 0;
+  border-radius: 16px;
+  background: var(--night-20);
+  cursor: pointer;
+  transition: background-color 0.25s;
+}
+
+.toggle input::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 1px 3px rgb(10 27 68 / 0.3);
+  transition: translate 0.45s var(--spring);
+}
+
+.toggle input:checked {
+  background: var(--kiln);
+}
+
+.toggle input:checked::before {
+  translate: 20px 0;
+}
+
+.number {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 8px;
+}
+
+.number-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.number-input input,
+.slot input {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--night);
+}
+
+.number-input input {
+  width: 5.2rem;
+  padding: 9px 12px;
+  border: 1px solid var(--night-20);
+  border-radius: 12px;
+  background: var(--white);
+  text-align: right;
+}
+
+/* A fixed width so the inputs line up whatever the unit says. */
+.number-unit {
+  width: 5.4em;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  color: var(--night-60);
+}
+
+.days {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  align-items: start;
+  gap: 8px;
+}
+
+.day-name {
+  padding-top: 9px;
+  font-weight: 700;
+}
+
+.day-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.day-off {
+  padding: 9px 0;
+  color: var(--night-60);
+}
+
+.slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 2px 2px 10px;
+  border: 1px solid var(--night-20);
+  border-radius: 14px;
+  background: var(--white);
+}
+
+.slot input {
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  font-size: 0.9375rem;
+}
+
+.slot input::-webkit-calendar-picker-indicator {
+  opacity: 0.35;
+}
+
+.slot-to {
+  padding-inline: 2px;
+  font-size: 0.8125rem;
+  color: var(--night-60);
+}
+
+.slot-remove {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--night-60);
+}
+
+.slot-remove svg {
+  width: 16px;
+  height: 16px;
+}
+
+.slot-add {
+  padding: 7px 12px;
+  border: 1.5px dashed var(--night-20);
+  border-radius: 14px;
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.settings-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--night-10);
+  font-size: 0.875rem;
+  color: var(--night-60);
+}
+
+.link-button {
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--kiln);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Less motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .ignition {
+    display: none;
+  }
+}
