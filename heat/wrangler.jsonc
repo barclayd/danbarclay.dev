@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "heat-danbarclay-dev",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "heat.danbarclay.dev", "custom_domain": true }],
+  "workers_dev": true,
+  "preview_urls": true
+}
