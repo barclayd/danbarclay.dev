@@ -11,11 +11,11 @@ type Props = {
 
 const RED = "#d9614c";
 const STYLE: Record<Outcome, { fill: string; stroke: string; label: string }> = {
-  correct: { fill: "var(--color-amber)", stroke: "var(--color-amber)", label: "Correct match" },
+  correct: { fill: "var(--color-ink)", stroke: "var(--color-ink)", label: "Correct match" },
   wrong: { fill: RED, stroke: RED, label: "Wrong match" },
   false_accept: { fill: "rgba(217,97,76,0.25)", stroke: RED, label: "Matched something it shouldn't" },
-  abstain: { fill: "var(--color-mute)", stroke: "var(--color-mute)", label: "Valid, but left uncertain" },
-  rejected: { fill: "transparent", stroke: "var(--color-mute)", label: "Correctly declined" },
+  abstain: { fill: "var(--color-muted)", stroke: "var(--color-muted)", label: "Valid, but left uncertain" },
+  rejected: { fill: "transparent", stroke: "var(--color-muted)", label: "Correctly declined" },
 };
 
 export default function ThresholdPlayground({ dots, shipped, legacy }: Props) {
@@ -73,7 +73,7 @@ export default function ThresholdPlayground({ dots, shipped, legacy }: Props) {
   ];
 
   return (
-    <div className="font-mono text-[11px] uppercase tracking-hud text-[var(--color-mute)]">
+    <div className="font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-muted)]">
       <div className="flex flex-wrap gap-2">
         {presets.map((p) => {
           const on = tc === p.v[0] && tf === p.v[1];
@@ -86,10 +86,10 @@ export default function ThresholdPlayground({ dots, shipped, legacy }: Props) {
                 setTf(p.v[1]);
               }}
               aria-pressed={on}
-              className={`border px-3 py-2 text-[10px] uppercase tracking-hud transition-colors ${
+              className={`border px-3 py-2 text-[11px] uppercase tracking-[0.2em] transition-colors ${
                 on
-                  ? "border-[var(--color-amber-dim)] bg-[rgba(232,154,60,0.08)] text-[var(--color-amber)]"
-                  : "border-[var(--color-rule-strong)] text-[var(--color-mute)] hover:text-[var(--color-text)]"
+                  ? "border-[rgba(255,255,255,0.45)] bg-[rgba(255,255,255,0.08)] text-[var(--color-ink)]"
+                  : "border-[var(--color-line-4)] text-[var(--color-muted)] hover:text-[var(--color-ink-3)]"
               }`}
             >
               {p.label}
@@ -108,7 +108,7 @@ export default function ThresholdPlayground({ dots, shipped, legacy }: Props) {
           <label key={label} className="block">
             <span className="flex justify-between">
               <span>{label}</span>
-              <span className="text-[var(--color-amber)]">{v.toFixed(2)}</span>
+              <span className="text-[var(--color-ink)]">{v.toFixed(2)}</span>
             </span>
             <input
               type="range"
@@ -117,7 +117,7 @@ export default function ThresholdPlayground({ dots, shipped, legacy }: Props) {
               step={0.01}
               value={v}
               onChange={(e) => set(Number(e.target.value))}
-              className="mt-2 w-full accent-[var(--color-amber)]"
+              className="mt-2 w-full accent-[var(--color-ink)]"
             />
           </label>
         ))}
@@ -134,9 +134,9 @@ export default function ThresholdPlayground({ dots, shipped, legacy }: Props) {
             style={{ touchAction: "pan-y" }}
           >
             <g transform={`translate(${m.left},${m.top})`}>
-              <rect width={innerW} height={plotH} fill="none" stroke="var(--color-rule)" shapeRendering="crispEdges" />
+              <rect width={innerW} height={plotH} fill="none" stroke="var(--color-line-2)" shapeRendering="crispEdges" />
               {[0.4, 0.6, 0.8].map((v) => (
-                <g key={v} stroke="var(--color-rule)" strokeDasharray="2 4">
+                <g key={v} stroke="var(--color-line-2)" strokeDasharray="2 4">
                   <line x1={x(v)} x2={x(v)} y1={0} y2={plotH} />
                   <line x1={0} x2={innerW} y1={y(v)} y2={y(v)} />
                 </g>
@@ -147,32 +147,32 @@ export default function ThresholdPlayground({ dots, shipped, legacy }: Props) {
                 y={0}
                 width={Math.max(0, innerW - x(tc))}
                 height={y(tf)}
-                fill="rgba(232,154,60,0.07)"
-                stroke="var(--color-amber-dim)"
+                fill="rgba(255,255,255,0.07)"
+                stroke="var(--color-line-4)"
                 strokeDasharray="4 3"
               />
-              <text x={x(tc) + 6} y={y(tf) - 6} fontSize={9} fill="var(--color-amber)" letterSpacing="0.12em">
+              <text x={x(tc) + 6} y={y(tf) - 6} fontSize={9} fill="var(--color-ink)" letterSpacing="0.12em">
                 AUTO-MATCH
               </text>
               {[0.4, 0.6, 0.8, 1].map((v) => (
-                <text key={v} x={x(v)} y={plotH + 14} textAnchor={v === 1 ? "end" : "middle"} fontSize={9} fill="var(--color-mute)">
+                <text key={v} x={x(v)} y={plotH + 14} textAnchor={v === 1 ? "end" : "middle"} fontSize={9} fill="var(--color-muted)">
                   {v.toFixed(1)}
                 </text>
               ))}
               {[0.2, 0.4, 0.6, 0.8, 1].map((v) => (
-                <text key={v} x={-6} y={y(v) + 3} textAnchor="end" fontSize={9} fill="var(--color-mute)">
+                <text key={v} x={-6} y={y(v) + 3} textAnchor="end" fontSize={9} fill="var(--color-muted)">
                   {v.toFixed(1)}
                 </text>
               ))}
-              <text x={innerW / 2} y={plotH + 26} textAnchor="middle" fontSize={9} fill="var(--color-mute)" letterSpacing="0.12em">
+              <text x={innerW / 2} y={plotH + 26} textAnchor="middle" fontSize={9} fill="var(--color-muted)" letterSpacing="0.12em">
                 CHOICE CONFIDENCE →
               </text>
-              <text transform={`translate(-30 ${plotH / 2}) rotate(-90)`} textAnchor="middle" fontSize={9} fill="var(--color-mute)" letterSpacing="0.12em">
+              <text transform={`translate(-30 ${plotH / 2}) rotate(-90)`} textAnchor="middle" fontSize={9} fill="var(--color-muted)" letterSpacing="0.12em">
                 FIT (NOUL) →
               </text>
               {/* no_match lane: fixed by the 0.3 fit floor, untouched by the sliders */}
-              <rect x={0} y={laneY - laneH / 2} width={innerW} height={laneH} fill="var(--color-panel)" stroke="var(--color-rule)" />
-              <text x={6} y={laneY - laneH / 2 + 11} fontSize={8} fill="var(--color-mute)" letterSpacing="0.12em">
+              <rect x={0} y={laneY - laneH / 2} width={innerW} height={laneH} fill="var(--color-bg-raised)" stroke="var(--color-line-2)" />
+              <text x={6} y={laneY - laneH / 2 + 11} fontSize={8} fill="var(--color-muted)" letterSpacing="0.12em">
                 NO_MATCH · EVERY FIT &lt; 0.3 · SLIDERS DON'T APPLY
               </text>
               {plotted.map(({ d, o, cx, cy }) => {
@@ -206,23 +206,23 @@ export default function ThresholdPlayground({ dots, shipped, legacy }: Props) {
         )}
         {hover && (
           <div
-            className="pointer-events-none absolute z-10 w-[min(280px,80vw)] border border-[var(--color-rule-strong)] bg-[var(--color-panel)] p-3 normal-case tracking-normal shadow-lg"
+            className="pointer-events-none absolute z-10 w-[min(280px,80vw)] border border-[var(--color-line-4)] bg-[var(--color-bg-raised)] p-3 normal-case tracking-normal shadow-lg"
             style={{
               left: Math.min(Math.max(8, hover.x - 140), Math.max(8, width - 288)),
               top: hover.y > 160 ? hover.y - 12 : hover.y + 16,
               transform: hover.y > 160 ? "translateY(-100%)" : undefined,
             }}
           >
-            <div className="font-display text-[13px] leading-snug text-[var(--color-text-bright)]">“{hover.d.q}”</div>
-            <div className="mt-1.5 text-[9px] uppercase tracking-hud text-[var(--color-mute)]">
+            <div className="text-[13px] leading-snug text-[var(--color-ink)]">“{hover.d.q}”</div>
+            <div className="mt-1.5 text-[11px] uppercase tracking-[0.2em] text-[var(--color-muted)]">
               {hover.d.cat} · run {hover.d.rep} · expected {hover.d.exp === "match" ? "a match" : "no match"}
             </div>
             <div className="mt-2 text-[10px]" style={{ color: STYLE[outcome(hover.d, tc, tf)].stroke }}>
               {STYLE[outcome(hover.d, tc, tf)].label}
             </div>
             {hover.d.top ? (
-              <table className="mt-2 w-full text-[10px] text-[var(--color-text)]">
-                <thead className="text-[9px] uppercase text-[var(--color-mute)]">
+              <table className="mt-2 w-full text-[10px] text-[var(--color-ink-3)]">
+                <thead className="text-[9px] uppercase text-[var(--color-muted)]">
                   <tr>
                     <th className="text-left font-normal">candidate</th>
                     <th className="text-right font-normal">p</th>
@@ -240,7 +240,7 @@ export default function ThresholdPlayground({ dots, shipped, legacy }: Props) {
                 </tbody>
               </table>
             ) : (
-              <div className="mt-2 text-[10px] text-[var(--color-mute)]">
+              <div className="mt-2 text-[10px] text-[var(--color-muted)]">
                 Confidence {hover.d.c.toFixed(2)}, but no candidate cleared the 0.3 fit floor.
               </div>
             )}
@@ -259,7 +259,7 @@ export default function ThresholdPlayground({ dots, shipped, legacy }: Props) {
         ))}
       </ul>
 
-      <div className="mt-5 grid grid-cols-2 gap-px bg-[var(--color-rule)] sm:grid-cols-4" aria-live="polite">
+      <div className="mt-5 grid grid-cols-2 gap-px bg-[var(--color-line-2)] sm:grid-cols-4" aria-live="polite">
         {(
           [
             ["Correct matches", t.correct, t.positives, false],
@@ -268,11 +268,11 @@ export default function ThresholdPlayground({ dots, shipped, legacy }: Props) {
             ["Declined correctly", t.rejected, t.negatives, false],
           ] as const
         ).map(([k, v, of, bad]) => (
-          <div key={k} className="bg-[var(--color-void)] px-3 py-3">
+          <div key={k} className="flex flex-col justify-between bg-[var(--color-bg)] px-3 py-3">
             <div className="text-[9px]">{k}</div>
-            <div className="mt-1 text-lg" style={{ color: bad ? RED : "var(--color-text-bright)" }}>
+            <div className="mt-1 text-lg" style={{ color: bad ? RED : "var(--color-ink)" }}>
               <NumberFlow value={v} />
-              <span className="text-[11px] text-[var(--color-mute)]"> / {of}</span>
+              <span className="text-[11px] text-[var(--color-muted)]"> / {of}</span>
             </div>
           </div>
         ))}
@@ -282,10 +282,10 @@ export default function ThresholdPlayground({ dots, shipped, legacy }: Props) {
             ["Coverage", t.coverage, legacy.coverage],
           ] as const
         ).map(([k, v, ref]) => (
-          <div key={k} className="col-span-1 bg-[var(--color-void)] px-3 py-3 sm:col-span-2">
+          <div key={k} className="col-span-1 bg-[var(--color-bg)] px-3 py-3 sm:col-span-2">
             <div className="text-[9px]">{k}</div>
             <div className="mt-1 flex items-baseline gap-3">
-              <span className="text-lg text-[var(--color-amber)]">
+              <span className="text-lg text-[var(--color-ink)]">
                 <NumberFlow value={v} format={{ style: "percent", maximumFractionDigits: 1 }} />
               </span>
               <span className="text-[10px]">legacy {(ref * 100).toFixed(1)}%</span>
@@ -295,7 +295,7 @@ export default function ThresholdPlayground({ dots, shipped, legacy }: Props) {
       </div>
 
       {isTuned && (
-        <p className="mt-4 border-l border-[var(--color-amber-dim)] pl-3 font-display text-sm normal-case leading-relaxed tracking-normal text-[var(--color-text)]">
+        <p className="mt-4 border-l border-[var(--color-line-4)] pl-3 text-sm normal-case leading-relaxed tracking-normal text-[var(--color-ink-3)]">
           Perfect score. It's also a trap: these thresholds were found by searching against this exact set
           of answers, and they sit right on the edge of the data. The next query that looks like “something to sit
           on” won't be so polite.

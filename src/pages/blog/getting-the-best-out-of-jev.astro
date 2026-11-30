@@ -1,9 +1,7 @@
 ---
 import { Code } from "astro:components";
 import Base from "../../layouts/Base.astro";
-import HudFrame from "../../components/HudFrame.astro";
-import SubPageHeader from "../../components/SubPageHeader.astro";
-import SubPageFooter from "../../components/SubPageFooter.astro";
+import PageIntro from "../../components/PageIntro.astro";
 import Chapter from "../../components/blog/Chapter.astro";
 import Sub from "../../components/blog/Sub.astro";
 import Sidenote from "../../components/blog/Sidenote.astro";
@@ -81,6 +79,14 @@ const chapters = [
   ["evaluation", "VI", "Evaluation"],
   ["production", "VII", "Production"],
   ["benchmark", "A", "The benchmark"],
+] as const;
+
+const published = new Date(post.published).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+const takeaways = [
+  ["Jev is excellent", "Fast and precise at categorisation. And with tokens this cheap, cost stops being a price you pay and becomes a budget you design and spend."],
+  ["Getting there is the work", "Fine-tuning and architecture did the heavy lifting: retrieval, gating, catalogue hygiene, evaluation. The model was the easy part."],
+  ["It's not a silver bullet", "Most of TypeSafe's claims held up. Most of them also mean less than they sound like. I test each one along the way."],
 ] as const;
 
 const scorecard = [
@@ -195,7 +201,7 @@ const schema = [
 ];
 
 const prose =
-  "font-display text-[17px] leading-[1.75] text-[var(--color-text)]";
+  "text-[17px] leading-[1.75] text-[var(--color-ink-3)]";
 ---
 
 <Base
@@ -205,6 +211,7 @@ const prose =
   ogImageAlt="Getting the best out of Jev - a field report by Dan Barclay"
   article={{ published: post.published }}
   pageType="WebPage"
+  active="blog"
   jsonLd={schema}
   breadcrumbs={[
     { name: "Home", url: "/" },
@@ -212,86 +219,65 @@ const prose =
     { name: post.title },
   ]}
 >
-  <main
-    class="mx-auto flex w-full max-w-[1280px] flex-col gap-12 py-10 sm:gap-16 sm:py-14 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(2rem,env(safe-area-inset-left))] sm:pr-[max(2rem,env(safe-area-inset-right))] lg:pl-[max(3rem,env(safe-area-inset-left))] lg:pr-[max(3rem,env(safe-area-inset-right))]"
-  >
-    <SubPageHeader current="blog" />
-
-    <HudFrame label="FIELD REPORT" index="JEV-1.13.0" className="px-6 py-10 sm:px-10 sm:py-14">
-      <div class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] uppercase tracking-hud text-[var(--color-mute)]">
-        <span class="h-px w-6 bg-[var(--color-amber)]"></span>
-        <a href="/blog" class="hover:text-[var(--color-amber-glow)]">BLOG</a>
-        <span aria-hidden="true">·</span>
-        <time datetime={post.published}>27 SEP 2026</time>
-        <span aria-hidden="true">·</span>
-        <span>{post.readingMinutes} MIN READ</span>
+  <PageIntro eyebrow="Field report" title="Getting the best" dim="out of Jev" lead={post.subtitle}>
+    <dl class="post-meta" data-stagger="70" data-delay="1000">
+      <div data-reveal="up">
+        <dt class="stat-label">Published</dt>
+        <dd><time datetime={post.published}>{published}</time></dd>
       </div>
-      <h1
-        class="max-w-4xl font-display font-semibold uppercase leading-[0.95] tracking-tight text-[var(--color-text-bright)]"
-        style="font-size: clamp(2.4rem, 8vw, 4.75rem);"
-      >
-        {post.title}
-      </h1>
-      <p class="mt-6 max-w-2xl font-display text-lg leading-relaxed text-[var(--color-text)] sm:text-xl">
-        {post.subtitle}
-      </p>
-      <p class="mt-6 font-mono text-[10px] uppercase leading-relaxed tracking-hud text-[var(--color-mute)]">
-        By <a href="/about" class="text-[var(--color-text)] hover:text-[var(--color-amber-glow)]">Dan Barclay</a> ·
-        Built on pre-release jev-1.13.0. Not paid, and not reviewed by TypeSafe.
-      </p>
-
-      <div class="my-10 h-px w-full bg-[var(--color-rule)]"></div>
-
-      <div class="mb-3 flex items-center gap-2 font-mono text-[10px] uppercase tracking-hud text-[var(--color-mute)]">
-        <span class="h-px w-6 bg-[var(--color-amber)]"></span>
-        <span>TL;DR · SHIPPED JEV BUILD VS THE SYSTEM IT REPLACES</span>
+      <div data-reveal="up">
+        <dt class="stat-label">Read</dt>
+        <dd>{post.readingMinutes} min</dd>
       </div>
-      <div class="grid grid-cols-2 gap-px bg-[var(--color-rule)] sm:grid-cols-5">
-        {scorecard.map(([k, jev, legacy, note]) => (
-          <div class="bg-[var(--color-void)] px-3 py-3 last:col-span-2 sm:last:col-span-1">
-            <div class="font-mono text-[9px] uppercase tracking-hud text-[var(--color-mute)]">{k}</div>
-            <div class="mt-1.5 font-mono text-xl text-[var(--color-amber)]">{jev}</div>
-            <div class="mt-0.5 font-mono text-[10px] uppercase text-[var(--color-mute)]">legacy {legacy}</div>
-            <div class="mt-1.5 font-mono text-[9px] uppercase tracking-hud text-[var(--color-text)]">{note}</div>
-          </div>
-        ))}
+      <div data-reveal="up">
+        <dt class="stat-label">By</dt>
+        <dd><a href="/about">Dan Barclay</a></dd>
       </div>
-      <ol class="mt-8 grid gap-6 sm:grid-cols-3">
-        {[
-          ["Jev is excellent", "Fast and precise at categorisation. And with tokens this cheap, cost stops being a price you pay and becomes a budget you design and spend."],
-          ["Getting there is the work", "Fine-tuning and architecture did the heavy lifting: retrieval, gating, catalogue hygiene, evaluation. The model was the easy part."],
-          ["It's not a silver bullet", "Most of TypeSafe's claims held up. Most of them also mean less than they sound like. I test each one along the way."],
-        ].map(([h, b], i) => (
-          <li>
-            <div class="font-mono text-[10px] uppercase tracking-hud text-[var(--color-amber)]">0{i + 1}</div>
-            <div class="mt-1 font-display text-base font-semibold uppercase tracking-tight text-[var(--color-text-bright)]">{h}</div>
-            <p class="mt-2 font-display text-[15px] leading-relaxed text-[var(--color-text)]">{b}</p>
-          </li>
-        ))}
-      </ol>
-    </HudFrame>
+    </dl>
+  </PageIntro>
 
-    <div class="lg:grid lg:grid-cols-[168px_minmax(0,1fr)] lg:gap-12">
-      <!-- Desktop chapter rail -->
-      <nav aria-label="Chapters" class="hidden lg:block">
-        <div class="sticky top-10">
-          <div class="mb-3 font-mono text-[9px] uppercase tracking-hud text-[var(--color-mute)]">Contents</div>
-          <ol class="space-y-0.5 border-l border-[var(--color-rule)]">
-            {chapters.map(([id, num, label]) => (
-              <li>
-                <a
-                  href={`#${id}`}
-                  data-toc={id}
-                  class="toc-link -ml-px flex gap-3 border-l border-transparent py-1.5 pl-3 font-mono text-[10px] uppercase tracking-hud text-[var(--color-mute)] hover:text-[var(--color-text)]"
-                >
-                  <span class="w-5 shrink-0">{num}</span><span>{label}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
-          <a href="#top" class="mt-6 block font-mono text-[9px] uppercase tracking-hud text-[var(--color-mute)] hover:text-[var(--color-amber-glow)]">↑ Back to top</a>
+  <section class="wrap tldr" aria-labelledby="tldr-title">
+    <div class="tldr__head">
+      <h2 id="tldr-title" class="eyebrow">TL;DR: the shipped Jev build vs the system it replaces</h2>
+      <p class="tldr__disclosure">Built on pre-release jev-1.13.0. Not paid, and not reviewed by TypeSafe.</p>
+    </div>
+    <dl class="tldr__grid">
+      {scorecard.map(([k, jev, legacy, note]) => (
+        <div class="tldr__cell">
+          <dt class="stat-label">{k}</dt>
+          <dd class="num tldr__num">{jev}</dd>
+          <dd class="tldr__legacy">Legacy {legacy}</dd>
+          <dd class="tldr__note">{note}</dd>
         </div>
-      </nav>
+      ))}
+    </dl>
+    <ul class="tldr__points">
+      {takeaways.map(([h, b]) => (
+        <li>
+          <h3 class="tldr__point-title">{h}</h3>
+          <p class="tldr__point-body">{b}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <div class="wrap post-layout">
+    <!-- Desktop chapter rail -->
+    <nav aria-label="Chapters" class="post-rail">
+      <div class="post-rail__inner">
+        <div class="stat-label mb-4">Contents</div>
+        <ol class="border-l border-[var(--color-line-2)]">
+          {chapters.map(([id, num, label]) => (
+            <li>
+              <a href={`#${id}`} data-toc={id} class="toc-link post-rail__link">
+                <span class="w-6 shrink-0 tabular-nums">{num}</span><span>{label}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+        <a href="#main" class="post-rail__top">↑ Back to top</a>
+      </div>
+    </nav>
 
       <article class="post relative min-w-0">
         <div class="max-w-[680px]">
@@ -371,7 +357,7 @@ const prose =
               and <code>no_match</code>.
             </p>
             <Code code={snippetQuestions} lang="ts" theme="css-variables" />
-            <p class={`${prose} mt-3 text-[14px] text-[var(--color-mute)]`}>
+            <p class={`${prose} mt-3 text-[14px] text-[var(--color-muted)]`}>
               Simplified from the service. The real rules also cover subtypes, quantities and generic entries.
             </p>
           </Chapter>
@@ -499,25 +485,25 @@ const prose =
               in any sentence that didn't say which one it meant. A single request to the service involves four:
             </p>
             <div class="not-prose my-8 overflow-x-auto">
-              <table class="w-full min-w-[560px] border-collapse text-left font-display text-[14px] leading-snug">
-                <thead class="font-mono text-[9px] uppercase tracking-hud text-[var(--color-mute)]">
-                  <tr class="border-b border-[var(--color-rule-strong)]">
+              <table class="w-full min-w-[560px] border-collapse text-left text-[14px] leading-snug">
+                <thead class="font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-muted)]">
+                  <tr class="border-b border-[var(--color-line-4)]">
                     <th class="py-2 pr-4 font-normal">Signal</th>
                     <th class="py-2 pr-4 font-normal">It answers</th>
                     <th class="py-2 font-normal">It doesn't answer</th>
                   </tr>
                 </thead>
-                <tbody class="text-[var(--color-text)]">
+                <tbody class="text-[var(--color-ink-3)]">
                   {[
                     ["Embedding similarity", "Retrieval", "Is this item's text close to the query?", "Anything about correctness. Never shown as confidence."],
                     ["Choice probability", "Jev, per option", "How is belief spread across these options?", "Whether any option is valid."],
                     ["Choice confidence", "Jev, per question", "How sure is it of its pick, among these options?", "Whether the pick is right for the business."],
                     ["Fit probability", "Noul, per candidate", "Does the description support this entry?", "Which of several valid entries to pick."],
                   ].map(([s, src, yes, no]) => (
-                    <tr class="border-b border-[var(--color-rule)] align-top">
-                      <td class="py-3 pr-4"><span class="text-[var(--color-text-bright)]">{s}</span><br /><span class="font-mono text-[9px] uppercase tracking-hud text-[var(--color-mute)]">{src}</span></td>
+                    <tr class="border-b border-[var(--color-line-2)] align-top">
+                      <td class="py-3 pr-4"><span class="text-[var(--color-ink)]">{s}</span><br /><span class="font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-muted)]">{src}</span></td>
                       <td class="py-3 pr-4">{yes}</td>
-                      <td class="py-3 text-[var(--color-mute)]">{no}</td>
+                      <td class="py-3 text-[var(--color-muted)]">{no}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -610,8 +596,8 @@ const prose =
             </p>
             <div class="not-prose my-8 overflow-x-auto">
               <table class="w-full border-collapse text-left text-[11px] leading-snug sm:text-[13px]">
-                <thead class="font-mono text-[9px] uppercase tracking-hud text-[var(--color-mute)]">
-                  <tr class="border-b border-[var(--color-rule-strong)]">
+                <thead class="font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-muted)]">
+                  <tr class="border-b border-[var(--color-line-4)]">
                     <th class="py-2 pr-4 font-normal">Query</th>
                     <th class="py-2 pr-3 font-normal">Candidate</th>
                     <th class="py-2 pr-3 text-right font-normal">Prob.</th>
@@ -621,15 +607,15 @@ const prose =
                 <tbody>
                   {uncertainValid.map((d) =>
                     [[d.top, d.p, d.f] as const, ...d.alt.filter(([, p]) => p >= 0.03)].map(([name, p, f], i, all) => (
-                      <tr class={`${i === all.length - 1 ? "border-b border-[var(--color-rule)]" : ""} align-top font-mono`}>
+                      <tr class={`${i === all.length - 1 ? "border-b border-[var(--color-line-2)]" : ""} align-top tabular-nums`}>
                         {i === 0 && (
-                          <td rowspan={all.length} class="w-[42%] py-2.5 pr-3 font-display text-[13px] text-[var(--color-text-bright)] sm:w-auto sm:max-w-[240px] sm:pr-4 sm:text-[14px]">
+                          <td rowspan={all.length} class="w-[42%] py-2.5 pr-3 text-[13px] text-[var(--color-ink)] sm:w-auto sm:max-w-[240px] sm:pr-4 sm:text-[14px]">
                             “{d.q}”
                           </td>
                         )}
-                        <td class={`py-2.5 pr-3 ${i === 0 ? "text-[var(--color-amber)]" : "text-[var(--color-text)]"}`}>{name}</td>
-                        <td class="py-2.5 pr-3 text-right text-[var(--color-text)]">{p?.toFixed(2)}</td>
-                        <td class="py-2.5 text-right text-[var(--color-text)]">{f?.toFixed(2)}</td>
+                        <td class={`py-2.5 pr-3 ${i === 0 ? "text-[var(--color-ink)]" : "text-[var(--color-ink-3)]"}`}>{name}</td>
+                        <td class="py-2.5 pr-3 text-right text-[var(--color-ink-3)]">{p?.toFixed(2)}</td>
+                        <td class="py-2.5 text-right text-[var(--color-ink-3)]">{f?.toFixed(2)}</td>
                       </tr>
                     )),
                   )}
@@ -846,11 +832,11 @@ const prose =
           </Chapter>
 
           <!-- ============================== Close ============================== -->
-          <section class="mt-20 border-t border-[var(--color-rule)] pt-12">
-            <div class="mb-3 flex items-center gap-2 font-mono text-[10px] uppercase tracking-hud text-[var(--color-amber)]">
-              <span class="h-px w-6 bg-[var(--color-amber)]"></span><span>CHECKLIST</span>
+          <section class="mt-20 border-t border-[var(--color-line-2)] pt-12">
+            <div class="mb-3 flex items-center gap-2 font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-ink)]">
+              <span class="h-px w-6 bg-[var(--color-ink)]"></span><span>CHECKLIST</span>
             </div>
-            <h2 id="checklist" class="scroll-mt-24 font-display text-2xl font-semibold uppercase tracking-tight text-[var(--color-text-bright)] sm:text-3xl">
+            <h2 id="checklist" class="scroll-mt-24 font-display text-2xl font-normal uppercase tracking-[0.02em] text-[var(--color-ink)] sm:text-3xl">
               Getting the best out of Jev
             </h2>
             <ol class="mt-6 space-y-4">
@@ -867,8 +853,8 @@ const prose =
                 ["Evaluate live, repeatedly, and audit your labels.", "Then smoke-test the integration anyway."],
               ].map(([h, b], i) => (
                 <li class="grid grid-cols-[2.25rem_1fr] gap-2">
-                  <span class="font-mono text-[11px] text-[var(--color-amber)]">{String(i + 1).padStart(2, "0")}</span>
-                  <span class={prose}><strong class="text-[var(--color-text-bright)]">{h}</strong> {b}</span>
+                  <span class="tabular-nums text-[11px] text-[var(--color-ink)]">{String(i + 1).padStart(2, "0")}</span>
+                  <span class={prose}><strong class="text-[var(--color-ink)]">{h}</strong> {b}</span>
                 </li>
               ))}
             </ol>
@@ -886,29 +872,29 @@ const prose =
               48 frozen queries in seven categories. 36 should match an item and 12 should be declined.
             </p>
             <div class="not-prose my-8 overflow-x-auto">
-              <table class="w-full min-w-[560px] border-collapse text-left font-mono text-[12px]">
-                <thead class="text-[9px] uppercase tracking-hud text-[var(--color-mute)]">
-                  <tr class="border-b border-[var(--color-rule-strong)]">
+              <table class="w-full min-w-[560px] border-collapse text-left tabular-nums text-[12px]">
+                <thead class="text-[11px] uppercase tracking-[0.2em] text-[var(--color-muted)]">
+                  <tr class="border-b border-[var(--color-line-4)]">
                     <th class="py-2 pr-4 font-normal">Category</th>
                     <th class="py-2 pr-4 font-normal">Example</th>
                     <th class="py-2 pr-3 text-right font-normal">Legacy</th>
                     <th class="py-2 pr-3 text-right font-normal">Jev v1</th>
-                    <th class="py-2 text-right font-normal text-[var(--color-amber)]">Shipped</th>
+                    <th class="py-2 text-right font-normal text-[var(--color-ink)]">Shipped</th>
                   </tr>
                 </thead>
-                <tbody class="text-[var(--color-text)]">
+                <tbody class="text-[var(--color-ink-3)]">
                   {categories.map(([key, label, example]) => (
-                    <tr class="border-b border-[var(--color-rule)] align-top">
-                      <td class="py-2.5 pr-4 text-[var(--color-text-bright)]">{label}</td>
-                      <td class="py-2.5 pr-4 font-display text-[13px] text-[var(--color-mute)]">{example}</td>
+                    <tr class="border-b border-[var(--color-line-2)] align-top">
+                      <td class="py-2.5 pr-4 text-[var(--color-ink)]">{label}</td>
+                      <td class="py-2.5 pr-4 text-[13px] text-[var(--color-muted)]">{example}</td>
                       <td class="py-2.5 pr-3 text-right">{cat("legacy", key)}</td>
                       <td class="py-2.5 pr-3 text-right">{cat("v1", key)}</td>
-                      <td class="py-2.5 text-right text-[var(--color-amber)]">{cat("shipped", key)}</td>
+                      <td class="py-2.5 text-right text-[var(--color-ink)]">{cat("shipped", key)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <p class="mt-2 font-mono text-[9px] uppercase tracking-hud text-[var(--color-mute)]">
+              <p class="mt-2 font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-muted)]">
                 Correct outcomes / observations. For matchable categories, a correct outcome is an automatic match to an
                 acceptable item; for the rest it is declining.
               </p>
@@ -958,20 +944,20 @@ const prose =
       id="toc-pill"
       type="button"
       popovertarget="toc-sheet"
-      class="toc-pill fixed whitespace-nowrap bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex items-center gap-2 border border-[var(--color-rule-strong)] bg-[var(--color-panel)]/95 px-4 py-2.5 font-mono text-[10px] uppercase tracking-hud text-[var(--color-text)] shadow-lg backdrop-blur lg:hidden"
+      class="toc-pill fixed whitespace-nowrap bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex items-center gap-2 border border-[var(--color-line-4)] bg-[var(--color-bg-raised)]/95 px-4 py-2.5 font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-ink-3)] shadow-lg backdrop-blur lg:hidden"
       aria-label="Chapters"
     >
-      <span id="toc-pill-label">Contents</span><span aria-hidden="true" class="text-[var(--color-amber)]">▴</span>
+      <span id="toc-pill-label">Contents</span><span aria-hidden="true" class="text-[var(--color-ink)]">▴</span>
     </button>
     <div
       id="toc-sheet"
       popover
-      class="toc-sheet m-0 w-[calc(100vw-2rem)] max-w-sm border border-[var(--color-rule-strong)] bg-[var(--color-panel)] p-2 text-[var(--color-text)]"
+      class="toc-sheet m-0 w-[calc(100vw-2rem)] max-w-sm border border-[var(--color-line-4)] bg-[var(--color-bg-raised)] p-2 text-[var(--color-ink-3)]"
     >
       <ol>
         {chapters.map(([id, num, label]) => (
           <li>
-            <a href={`#${id}`} data-toc={id} class="toc-link flex gap-3 px-3 py-2.5 font-mono text-[11px] uppercase tracking-hud text-[var(--color-mute)]">
+            <a href={`#${id}`} data-toc={id} class="toc-link flex gap-3 px-3 py-2.5 font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-muted)]">
               <span class="w-6 shrink-0">{num}</span><span>{label}</span>
             </a>
           </li>
@@ -979,8 +965,6 @@ const prose =
       </ol>
     </div>
 
-    <SubPageFooter />
-  </main>
 
   <script is:inline>
     // Reading rail: highlight the chapter under the reading line; show the mobile pill inside the article.
@@ -1019,6 +1003,182 @@ const prose =
 </Base>
 
 <style>
+  /* ---- Intro meta (slotted into PageIntro) ---- */
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px clamp(28px, 3vw, 48px);
+  }
+  .post-meta > div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+  .post-meta dd {
+    font-size: 15px;
+    color: var(--color-ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .post-meta a {
+    border-bottom: 1px solid rgba(242, 242, 239, 0.35);
+    transition: border-color 0.3s;
+  }
+  .post-meta a:hover {
+    border-color: var(--color-ink);
+  }
+
+  /* ---- TL;DR ---- */
+  .tldr {
+    padding-bottom: clamp(56px, 8vw, 96px);
+  }
+  .tldr__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--color-line-2);
+  }
+  .tldr__head .eyebrow {
+    margin: 0;
+  }
+  .tldr__disclosure {
+    font-size: 14px;
+    color: var(--color-label);
+  }
+  .tldr__grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    row-gap: 0;
+    border-bottom: 1px solid var(--color-line-2);
+  }
+  /* subgrid keeps every figure on one line when a label wraps */
+  .tldr__cell {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 10px;
+    align-content: start;
+    padding: 28px 24px 28px 0;
+  }
+  .tldr__cell:not(:first-child) {
+    padding-left: 24px;
+    border-left: 1px solid var(--color-line-2);
+  }
+  .tldr__num {
+    margin-top: 6px;
+    font-size: clamp(28px, 2.6vw, 40px);
+  }
+  .tldr__legacy {
+    font-size: 14px;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .tldr__note {
+    font-size: 14px;
+    color: var(--color-ink-3);
+  }
+  .tldr__points {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px clamp(32px, 4vw, 64px);
+    padding-top: clamp(40px, 5vw, 64px);
+  }
+  .tldr__point-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 15px;
+    line-height: 1.35;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+  }
+  .tldr__point-body {
+    margin-top: 12px;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--color-muted);
+    text-wrap: pretty;
+  }
+  @media (max-width: 1023px) {
+    .tldr__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tldr__cell,
+    .tldr__cell:not(:first-child) {
+      padding: 22px 16px 22px 0;
+      border-left: 0;
+      border-top: 1px solid var(--color-line-2);
+    }
+    .tldr__cell:nth-child(even) {
+      padding-left: 16px;
+      border-left: 1px solid var(--color-line-2);
+    }
+    .tldr__cell:nth-child(-n + 2) {
+      border-top: 0;
+    }
+    .tldr__cell:last-child {
+      grid-column: 1 / -1;
+    }
+    .tldr__points {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* ---- Layout: rail + article ---- */
+  .post-layout {
+    padding-bottom: clamp(96px, 14vh, 160px);
+  }
+  .post-rail {
+    display: none;
+  }
+  @media (min-width: 1024px) {
+    .post-layout {
+      display: grid;
+      grid-template-columns: 200px minmax(0, 1fr);
+      gap: 56px;
+    }
+    .post-rail {
+      display: block;
+    }
+  }
+  .post-rail__inner {
+    position: sticky;
+    top: 104px;
+  }
+  .post-rail__link {
+    display: flex;
+    gap: 10px;
+    margin-left: -1px;
+    padding: 7px 0 7px 14px;
+    border-left: 1px solid transparent;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-label);
+    transition: color 0.3s;
+  }
+  .post-rail__link:hover {
+    color: var(--color-ink-3);
+  }
+  .post-rail__top {
+    display: inline-block;
+    margin-top: 24px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-label);
+    transition: color 0.3s;
+  }
+  .post-rail__top:hover {
+    color: var(--color-ink-hi);
+  }
+
+  /* ---- Prose ---- */
   .post :global(p + p) {
     margin-top: 1.15em;
   }
@@ -1031,11 +1191,11 @@ const prose =
   }
   .post :global(em) {
     font-style: italic;
-    color: var(--color-text-bright);
+    color: var(--color-ink);
   }
   .post :global(strong) {
     font-weight: 600;
-    color: var(--color-text-bright);
+    color: var(--color-ink);
   }
   .post :global(ul:not(.not-prose ul)) > :global(li) {
     position: relative;
@@ -1045,46 +1205,51 @@ const prose =
     content: "";
     position: absolute;
     left: 0;
-    top: 0.72em;
+    top: 0.82em;
     width: 0.4em;
     height: 1px;
-    background: var(--color-amber);
+    background: var(--color-label);
   }
   .post :global(a:not(.no-underline):not(.not-prose a)) {
-    color: var(--color-amber);
+    color: var(--color-ink);
     text-decoration: underline;
-    text-decoration-color: var(--color-amber-dim);
+    text-decoration-color: rgba(242, 242, 239, 0.35);
+    text-decoration-thickness: 1px;
     text-underline-offset: 3px;
+    transition: text-decoration-color 0.3s;
   }
   .post :global(a:not(.no-underline):hover) {
-    color: var(--color-amber-glow);
+    color: var(--color-ink-hi);
+    text-decoration-color: var(--color-ink);
   }
   .post :global(:not(pre) > code) {
-    font-family: var(--font-mono);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.84em;
-    color: var(--color-text-bright);
-    background: var(--color-panel);
-    border: 1px solid var(--color-rule);
+    color: var(--color-ink);
+    background: var(--color-bg-raised);
+    border: 1px solid var(--color-line-2);
+    border-radius: 2px;
     padding: 0.08em 0.35em;
   }
 
-  /* Shiki css-variables theme, mapped onto the site palette. */
+  /* Shiki css-variables theme, in the site's greys: weight of ink, not hue. */
   .post :global(.astro-code) {
-    --astro-code-foreground: #c8cbce;
-    --astro-code-background: #0a0d10;
-    --astro-code-token-keyword: #e89a3c;
-    --astro-code-token-constant: #ffb44c;
-    --astro-code-token-string: #c9b48a;
-    --astro-code-token-string-expression: #c9b48a;
-    --astro-code-token-comment: #6a6d72;
-    --astro-code-token-function: #ecedee;
-    --astro-code-token-parameter: #d6d8da;
-    --astro-code-token-punctuation: #8a8f95;
-    --astro-code-token-link: #e89a3c;
+    --astro-code-foreground: #c4c7cc;
+    --astro-code-background: #0c0d10;
+    --astro-code-token-keyword: #ffffff;
+    --astro-code-token-constant: #f2f2ef;
+    --astro-code-token-string: #a4a8ae;
+    --astro-code-token-string-expression: #a4a8ae;
+    --astro-code-token-comment: #6f737a;
+    --astro-code-token-function: #f2f2ef;
+    --astro-code-token-parameter: #d4d6d9;
+    --astro-code-token-punctuation: #8b8f96;
+    --astro-code-token-link: #ffffff;
     margin: 2rem 0 0;
     padding: 1.1rem 1.25rem;
-    border: 1px solid var(--color-rule-strong);
-    font-family: var(--font-mono);
+    border: 1px solid var(--color-line-4);
+    border-radius: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 12.5px;
     line-height: 1.65;
     max-width: 100%;
@@ -1095,10 +1260,10 @@ const prose =
     margin-top: 1.5em;
   }
 
-  /* Reading rail */
+  /* ---- Reading rail state ---- */
   :global(.toc-link[aria-current="true"]) {
-    color: var(--color-amber);
-    border-color: var(--color-amber);
+    color: var(--color-ink);
+    border-color: var(--color-ink);
   }
 
   .toc-pill {
@@ -1106,8 +1271,8 @@ const prose =
     pointer-events: none;
     transform: translate(-50%, 8px);
     transition:
-      opacity 200ms var(--ease-hud),
-      transform 200ms var(--ease-hud);
+      opacity 200ms var(--ease-out-expo),
+      transform 200ms var(--ease-out-expo);
   }
   .toc-pill[data-show="true"] {
     opacity: 1;
@@ -1120,6 +1285,20 @@ const prose =
     margin-inline: auto;
   }
   .toc-sheet::backdrop {
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(0, 0, 0, 0.55);
+  }
+</style>
+
+<style is:global>
+  /* The pipeline stepper's step change (a React island, so the keyframes live here). */
+  @keyframes boot-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 </style>

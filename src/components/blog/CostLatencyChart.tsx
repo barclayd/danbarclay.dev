@@ -5,7 +5,7 @@ type Build = { key: string; label: string; sub: string; cost: number; tokens: st
 type Lane = { label: string; ms: number[]; p50: number; p95: number; hot?: boolean };
 type Props = { builds: Build[]; lanes: Lane[] };
 
-const tick = "font-mono text-[9px] uppercase tracking-hud";
+const tick = "font-medium text-[11px] uppercase tracking-[0.2em]";
 
 export default function CostLatencyChart({ builds, lanes }: Props) {
   const [tab, setTab] = useState<"cost" | "latency">("cost");
@@ -46,10 +46,10 @@ export default function CostLatencyChart({ builds, lanes }: Props) {
             role="tab"
             aria-selected={tab === v}
             onClick={() => setTab(v)}
-            className={`border px-3 py-2 font-mono text-[10px] uppercase tracking-hud transition-colors ${
+            className={`border px-3 py-2 font-medium text-[11px] uppercase tracking-[0.2em] transition-colors ${
               tab === v
-                ? "border-[var(--color-amber-dim)] bg-[rgba(232,154,60,0.08)] text-[var(--color-amber)]"
-                : "border-[var(--color-rule-strong)] text-[var(--color-mute)] hover:text-[var(--color-text)]"
+                ? "border-[rgba(255,255,255,0.45)] bg-[rgba(255,255,255,0.08)] text-[var(--color-ink)]"
+                : "border-[var(--color-line-4)] text-[var(--color-muted)] hover:text-[var(--color-ink-3)]"
             }`}
           >
             {label}
@@ -64,15 +64,15 @@ export default function CostLatencyChart({ builds, lanes }: Props) {
               {builds.map((b) => (
                 <li key={b.key}>
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className={`font-display text-[15px] ${b.hot ? "text-[var(--color-amber)]" : "text-[var(--color-text-bright)]"}`}>
-                      {b.label} <span className="text-[13px] text-[var(--color-mute)]">· {b.sub}</span>
+                    <span className={`text-[15px] ${b.hot ? "font-medium text-[var(--color-ink-hi)]" : "text-[var(--color-ink-2)]"}`}>
+                      {b.label} <span className="text-[13px] text-[var(--color-muted)]">· {b.sub}</span>
                     </span>
-                    <span className="font-mono text-sm text-[var(--color-text-bright)]">${b.cost.toFixed(2)}</span>
+                    <span className="tabular-nums text-sm text-[var(--color-ink)]">${b.cost.toFixed(2)}</span>
                   </div>
-                  <div className="relative mt-1.5 h-3 bg-[var(--color-rule)]">
+                  <div className="relative mt-1.5 h-3 bg-[var(--color-line-2)]">
                     {/* Legacy reference */}
                     <div
-                      className="absolute -inset-y-1 z-10 border-l border-dashed border-[var(--color-text)]"
+                      className="absolute -inset-y-1 z-10 border-l border-dashed border-[var(--color-ink-3)]"
                       style={{ left: `${(legacy / maxCost) * 100}%` }}
                       aria-hidden="true"
                     />
@@ -80,31 +80,31 @@ export default function CostLatencyChart({ builds, lanes }: Props) {
                       className="h-full transition-[width] duration-700"
                       style={{
                         width: `${(b.cost / maxCost) * 100}%`,
-                        background: b.hot ? "var(--color-amber)" : b.key === "legacy" ? "var(--color-mute)" : "var(--color-amber-dim)",
+                        background: b.hot ? "var(--color-ink)" : b.key === "legacy" ? "var(--color-slash)" : "var(--color-label)",
                       }}
                     />
                   </div>
-                  <div className={`mt-1 ${tick} text-[var(--color-mute)]`}>
+                  <div className={`mt-1 ${tick} text-[var(--color-muted)]`}>
                     {b.tokens} · {b.correct}
                   </div>
                 </li>
               ))}
             </ul>
-            <div className={`mt-3 ${tick} text-[var(--color-mute)]`}>Dashed line: legacy cost</div>
+            <div className={`mt-3 ${tick} text-[var(--color-muted)]`}>Dashed line: legacy cost</div>
           </div>
         ) : (
           width > 0 && (
             <svg width={width} height={h} className="block" role="img" aria-label="Per-request latency by build, log scale">
               <g transform={`translate(${m.left},8)`}>
                 {/* TypeSafe's published response-time range, for reference */}
-                <rect x={x(200)} width={x(500) - x(200)} y={0} height={lanes.length * laneH} fill="rgba(232,154,60,0.05)" />
-                <text x={x(500) - 4} y={10} textAnchor="end" fontSize={8} fill="var(--color-amber-dim)" letterSpacing="0.1em">
+                <rect x={x(200)} width={x(500) - x(200)} y={0} height={lanes.length * laneH} fill="rgba(255,255,255,0.05)" />
+                <text x={x(500) - 4} y={10} textAnchor="end" fontSize={10} fill="var(--color-label)" letterSpacing="0.1em">
                   ≤ 500 MS
                 </text>
                 {[250, 500, 1000, 2000, 4000].map((v) => (
                   <g key={v}>
-                    <line x1={x(v)} x2={x(v)} y1={0} y2={lanes.length * laneH} stroke="var(--color-rule)" strokeDasharray="2 4" />
-                    <text x={x(v)} y={lanes.length * laneH + 14} textAnchor="middle" fontSize={9} fill="var(--color-mute)">
+                    <line x1={x(v)} x2={x(v)} y1={0} y2={lanes.length * laneH} stroke="var(--color-line-2)" strokeDasharray="2 4" />
+                    <text x={x(v)} y={lanes.length * laneH + 14} textAnchor="middle" fontSize={9} fill="var(--color-muted)">
                       {v >= 1000 ? `${v / 1000}s` : `${v}ms`}
                     </text>
                   </g>
@@ -114,10 +114,10 @@ export default function CostLatencyChart({ builds, lanes }: Props) {
                   const jitter = scaleLinear().domain([0, 1]).range([-12, 12]);
                   return (
                     <g key={l.label}>
-                      <text x={-10} y={cy - 2} textAnchor="end" fontSize={10} fill={l.hot ? "var(--color-amber)" : "var(--color-text)"}>
+                      <text x={-10} y={cy - 2} textAnchor="end" fontSize={10} fill={l.hot ? "var(--color-ink)" : "var(--color-ink-3)"}>
                         {l.label}
                       </text>
-                      <text x={-10} y={cy + 10} textAnchor="end" fontSize={8} fill="var(--color-mute)" letterSpacing="0.08em">
+                      <text x={-10} y={cy + 10} textAnchor="end" fontSize={8} fill="var(--color-muted)" letterSpacing="0.08em">
                         P50 {l.p50.toLocaleString("en-GB")}
                       </text>
                       {l.ms.map((ms, i) => (
@@ -127,7 +127,7 @@ export default function CostLatencyChart({ builds, lanes }: Props) {
                           // Deterministic jitter so dots don't stack on one line.
                           cy={cy + jitter(((i * 0.618034) % 1 + 1) % 1)}
                           r={2.4}
-                          fill={l.hot ? "var(--color-amber)" : "var(--color-mute)"}
+                          fill={l.hot ? "var(--color-ink)" : "var(--color-muted)"}
                           fillOpacity={0.55}
                         />
                       ))}
@@ -141,7 +141,7 @@ export default function CostLatencyChart({ builds, lanes }: Props) {
                           x2={x(v)}
                           y1={cy - 17}
                           y2={cy + 17}
-                          stroke="var(--color-text-bright)"
+                          stroke="var(--color-ink)"
                           strokeOpacity={o}
                           strokeWidth={o === 1 ? 2 : 1}
                         />
@@ -154,7 +154,7 @@ export default function CostLatencyChart({ builds, lanes }: Props) {
           )
         )}
         {tab === "latency" && (
-          <div className={`mt-2 ${tick} text-[var(--color-mute)]`}>
+          <div className={`mt-2 ${tick} text-[var(--color-muted)]`}>
             Each dot is one request · bold tick p50 · faint tick p95 · log scale
           </div>
         )}

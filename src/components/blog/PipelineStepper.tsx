@@ -19,19 +19,19 @@ const TIMINGS = [
 ] as const;
 
 const TARGET = "Bicycle";
-const k = "font-mono text-[9px] uppercase tracking-hud text-[var(--color-mute)]";
+const k = "font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-muted)]";
 
 function Bar({ label, v, hot }: { label: string; v: number; hot?: boolean }) {
   return (
-    <div className="grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-3 font-mono text-[11px]">
-      <span className={hot ? "text-[var(--color-amber)]" : "text-[var(--color-text)]"}>{label}</span>
-      <span className="h-2 bg-[var(--color-rule)]">
+    <div className="grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-3 tabular-nums text-[11px]">
+      <span className={hot ? "text-[var(--color-ink)]" : "text-[var(--color-ink-3)]"}>{label}</span>
+      <span className="h-2 bg-[var(--color-line-2)]">
         <span
           className="block h-full transition-[width] duration-500"
-          style={{ width: `${v * 100}%`, background: hot ? "var(--color-amber)" : "var(--color-mute)" }}
+          style={{ width: `${v * 100}%`, background: hot ? "var(--color-ink)" : "var(--color-muted)" }}
         />
       </span>
-      <span className="text-right text-[var(--color-text-bright)]">{v.toFixed(2)}</span>
+      <span className="text-right text-[var(--color-ink)]">{v.toFixed(2)}</span>
     </div>
   );
 }
@@ -40,16 +40,16 @@ function List({ title, items, note }: { title: string; items: string[]; note: st
   return (
     <div>
       <div className={k}>{title}</div>
-      <ol className="mt-2 space-y-0.5 font-mono text-[11px]">
+      <ol className="mt-2 space-y-0.5 tabular-nums text-[11px]">
         {items.map((n, i) => (
-          <li key={n} className={n === TARGET ? "text-[var(--color-amber)]" : "text-[var(--color-text)]"}>
-            <span className="inline-block w-6 text-[var(--color-mute)]">{String(i + 1).padStart(2, "0")}</span>
+          <li key={n} className={n === TARGET ? "text-[var(--color-ink)]" : "text-[var(--color-ink-3)]"}>
+            <span className="inline-block w-6 text-[var(--color-muted)]">{String(i + 1).padStart(2, "0")}</span>
             {n}
             {n === TARGET && " ←"}
           </li>
         ))}
       </ol>
-      <p className="mt-2 font-display text-[13px] leading-snug text-[var(--color-mute)]">{note}</p>
+      <p className="mt-2 text-[13px] leading-snug text-[var(--color-muted)]">{note}</p>
     </div>
   );
 }
@@ -67,8 +67,8 @@ export default function PipelineStepper({ pedal }: Props) {
       title: "Query",
       body: (
         <div>
-          <div className="font-display text-2xl text-[var(--color-text-bright)] sm:text-3xl">“a pedal bike”</div>
-          <p className="mt-4 max-w-prose font-display text-[15px] leading-relaxed text-[var(--color-text)]">
+          <div className="text-2xl text-[var(--color-ink)] sm:text-3xl">“a pedal bike”</div>
+          <p className="mt-4 max-w-prose text-[15px] leading-relaxed text-[var(--color-ink-3)]">
             One line from a customer. The catalogue has 1,640 items, and a single Jev Choice can weigh at most
             255 options. So before Jev sees anything, code has to find a shortlist that contains the right answer.
           </p>
@@ -106,37 +106,37 @@ export default function PipelineStepper({ pedal }: Props) {
                 type="button"
                 aria-pressed={reserved === v}
                 onClick={() => setReserved(v as boolean)}
-                className={`border px-3 py-1.5 font-mono text-[10px] uppercase tracking-hud ${
+                className={`border px-3 py-1.5 font-medium text-[11px] uppercase tracking-[0.2em] ${
                   reserved === v
-                    ? "border-[var(--color-amber-dim)] bg-[rgba(232,154,60,0.08)] text-[var(--color-amber)]"
-                    : "border-[var(--color-rule-strong)] text-[var(--color-mute)] hover:text-[var(--color-text)]"
+                    ? "border-[rgba(255,255,255,0.45)] bg-[rgba(255,255,255,0.08)] text-[var(--color-ink)]"
+                    : "border-[var(--color-line-4)] text-[var(--color-muted)] hover:text-[var(--color-ink-3)]"
                 }`}
               >
                 {label as string}
               </button>
             ))}
-            <span className="ml-auto font-mono text-[10px] uppercase tracking-hud text-[var(--color-amber)]">
+            <span className="ml-auto font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-ink)]">
               Bicycle · #{pos} of {pedal.CANDIDATE_COUNT}
             </span>
           </div>
-          <ol className="mt-4 columns-2 gap-6 font-mono text-[10.5px] sm:columns-3">
+          <ol className="mt-4 columns-2 gap-6 tabular-nums text-[10.5px] sm:columns-3">
             {fused.map((r, i) => (
               <li
                 key={r.name}
                 className={`break-inside-avoid truncate py-px ${
                   r.name === TARGET
-                    ? "text-[var(--color-amber)]"
+                    ? "text-[var(--color-ink)]"
                     : i >= pedal.CANDIDATE_COUNT
-                      ? "text-[var(--color-faint)] line-through"
-                      : "text-[var(--color-text)]"
+                      ? "text-[var(--color-label)] line-through"
+                      : "text-[var(--color-ink-3)]"
                 }`}
               >
-                <span className="inline-block w-6 text-[var(--color-mute)]">{String(i + 1).padStart(2, "0")}</span>
+                <span className="inline-block w-6 text-[var(--color-muted)]">{String(i + 1).padStart(2, "0")}</span>
                 {r.name}
               </li>
             ))}
           </ol>
-          <p className="mt-4 font-display text-[14px] leading-relaxed text-[var(--color-text)]">
+          <p className="mt-4 text-[14px] leading-relaxed text-[var(--color-ink-3)]">
             {reserved ? (
               <>
                 The fix: the top ten from each search are guaranteed a place before scores are compared. Bicycle
@@ -165,7 +165,7 @@ export default function PipelineStepper({ pedal }: Props) {
               <Bar key={n} label={n} v={p} hot={n === TARGET} />
             ))}
           </div>
-          <p className="mt-4 font-display text-[14px] leading-relaxed text-[var(--color-text)]">
+          <p className="mt-4 text-[14px] leading-relaxed text-[var(--color-ink-3)]">
             Choice picks the best of what it was given, and says how sure it is: confidence {CONFIDENCE.toFixed(2)}.
             It will pick a best option even when none of them is any good, so this alone can't be the decision.
           </p>
@@ -182,7 +182,7 @@ export default function PipelineStepper({ pedal }: Props) {
               <Bar key={n} label={n} v={f} hot={n === TARGET} />
             ))}
           </div>
-          <p className="mt-4 font-display text-[14px] leading-relaxed text-[var(--color-text)]">
+          <p className="mt-4 text-[14px] leading-relaxed text-[var(--color-ink-3)]">
             Noul asks of each candidate: does the description support this entry? All three say yes. They're the
             same object catalogued three times, which is why Choice's probability is split between them.
           </p>
@@ -193,23 +193,23 @@ export default function PipelineStepper({ pedal }: Props) {
       title: "Gate",
       body: (
         <div>
-          <ul className="space-y-1.5 font-mono text-[11px] text-[var(--color-text)]">
+          <ul className="space-y-1.5 tabular-nums text-[11px] text-[var(--color-ink-3)]">
             <li>✓ Selected option leads the distribution</li>
             <li>✓ Confidence {CONFIDENCE.toFixed(2)} ≥ 0.80</li>
             <li>✓ Fit {CHOICE[0][2].toFixed(2)} ≥ 0.80</li>
           </ul>
-          <div className="mt-4 inline-flex items-center gap-3 border border-[var(--color-amber-dim)] bg-[rgba(232,154,60,0.08)] px-4 py-2 font-mono text-xs uppercase tracking-hud text-[var(--color-amber)]">
+          <div className="mt-4 inline-flex items-center gap-3 border border-[var(--color-line-4)] bg-[rgba(255,255,255,0.08)] px-4 py-2 font-medium text-xs uppercase tracking-[0.2em] text-[var(--color-ink)]">
             matched · Bicycle
           </div>
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
             {TIMINGS.map(([n, ms]) => (
               <div key={n}>
                 <div className={k}>{n}</div>
-                <div className="font-mono text-sm text-[var(--color-text-bright)]">{ms} ms</div>
+                <div className="tabular-nums text-sm text-[var(--color-ink)]">{ms} ms</div>
               </div>
             ))}
           </div>
-          <p className="mt-4 font-display text-[14px] leading-relaxed text-[var(--color-text)]">
+          <p className="mt-4 text-[14px] leading-relaxed text-[var(--color-ink-3)]">
             It cleared the confidence bar with nothing to spare. One more duplicate “bike” in the catalogue and
             this would have come back uncertain.
           </p>
@@ -230,11 +230,11 @@ export default function PipelineStepper({ pedal }: Props) {
               className="group block w-full text-left"
             >
               <span
-                className={`block h-0.5 transition-colors ${i <= step ? "bg-[var(--color-amber)]" : "bg-[var(--color-rule-strong)]"}`}
+                className={`block h-0.5 transition-colors ${i <= step ? "bg-[var(--color-ink)]" : "bg-[var(--color-line-4)]"}`}
               />
               <span
-                className={`mt-1.5 block truncate font-mono text-[9px] uppercase tracking-hud ${
-                  i === step ? "text-[var(--color-amber)]" : "text-[var(--color-mute)] group-hover:text-[var(--color-text)]"
+                className={`mt-1.5 block truncate font-medium text-[11px] uppercase tracking-[0.2em] ${
+                  i === step ? "text-[var(--color-ink)]" : "text-[var(--color-muted)] group-hover:text-[var(--color-ink-3)]"
                 }`}
               >
                 <span className="sm:hidden">{i + 1}</span>
@@ -246,8 +246,8 @@ export default function PipelineStepper({ pedal }: Props) {
           </li>
         ))}
       </ol>
-      <div key={step} className="mt-5 min-h-[300px] motion-safe:animate-[boot-fade-in_300ms_var(--ease-hud)]" aria-live="polite">
-        <div className="mb-3 font-mono text-[10px] uppercase tracking-hud text-[var(--color-amber)] sm:hidden">
+      <div key={step} className="mt-5 min-h-[300px] motion-safe:animate-[boot-fade-in_300ms_var(--ease-out-expo)]" aria-live="polite">
+        <div className="mb-3 font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-ink)] sm:hidden">
           {step + 1} · {steps[step].title}
         </div>
         {steps[step].body}
@@ -257,7 +257,7 @@ export default function PipelineStepper({ pedal }: Props) {
           type="button"
           onClick={() => setStep((s) => Math.max(0, s - 1))}
           disabled={step === 0}
-          className="border border-[var(--color-rule-strong)] px-4 py-2 font-mono text-[10px] uppercase tracking-hud text-[var(--color-mute)] enabled:hover:text-[var(--color-text)] disabled:opacity-40"
+          className="border border-[var(--color-line-4)] px-4 py-2 font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-muted)] enabled:hover:text-[var(--color-ink-3)] disabled:opacity-40"
         >
           ← Back
         </button>
@@ -265,7 +265,7 @@ export default function PipelineStepper({ pedal }: Props) {
           type="button"
           onClick={() => setStep((s) => Math.min(steps.length - 1, s + 1))}
           disabled={step === steps.length - 1}
-          className="border border-[var(--color-amber-dim)] bg-[rgba(232,154,60,0.06)] px-4 py-2 font-mono text-[10px] uppercase tracking-hud text-[var(--color-amber)] enabled:hover:bg-[rgba(232,154,60,0.12)] disabled:opacity-40"
+          className="border border-[var(--color-line-4)] bg-[rgba(255,255,255,0.06)] px-4 py-2 font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-ink)] enabled:hover:bg-[rgba(255,255,255,0.12)] disabled:opacity-40"
         >
           Next: {steps[Math.min(steps.length - 1, step + 1)].title} →
         </button>
