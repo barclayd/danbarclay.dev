@@ -11,12 +11,14 @@ const { active } = Astro.props;
 const pages = [
   { key: "about", label: "About", href: "/about" },
   { key: "work", label: "Work", href: "/work" },
+  { key: "blog", label: "Blog", href: "/blog" },
 ];
 
 const menu = [
   { key: "home", label: "Home", tag: "Index", href: "/" },
   { key: "about", label: "About", tag: "Bio", href: "/about" },
   { key: "work", label: "Work", tag: "Projects", href: "/work" },
+  { key: "blog", label: "Blog", tag: "Writing", href: "/blog" },
   ...PRODUCT_LIST.map((p) => ({ key: p.key as string, label: p.name, tag: p.navTag, href: p.href, accent: p.accent })),
 ];
 ---

@@ -1,0 +1,198 @@
+---
+import Base from "../layouts/Base.astro";
+import PageIntro from "../components/PageIntro.astro";
+import { posts } from "../data/posts";
+
+const SITE_URL = "https://danbarclay.dev";
+const PERSON_ID = SITE_URL + "/#person";
+const title = "Blog · Dan Barclay";
+const description =
+  "Writing by Dan Barclay, engineering leader and founder in London: field reports on applied AI, evaluation and shipping product.";
+const date = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+const schema = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    "@id": SITE_URL + "/blog#blog",
+    name: "Dan Barclay · Blog",
+    url: SITE_URL + "/blog",
+    description,
+    author: { "@id": PERSON_ID },
+    publisher: { "@id": PERSON_ID },
+    blogPost: posts.map((p) => ({ "@id": `${SITE_URL}/blog/${p.slug}#post` })),
+  },
+];
+---
+
+<Base
+  title={title}
+  description={description}
+  pageType="CollectionPage"
+  jsonLd={schema}
+  active="blog"
+  breadcrumbs={[{ name: "Home", url: "/" }, { name: "Blog" }]}
+>
+  <PageIntro
+    eyebrow="Writing"
+    title="Blog"
+    lead="Field reports from building things: what worked, what didn't, and the numbers behind both."
+  />
+
+  <section class="posts" aria-label="Posts">
+    <div class="wrap">
+      <ol class="posts__list">
+        {
+          posts.map((p) => (
+            <li>
+              <a class="post-row" href={`/blog/${p.slug}`} data-reveal="up">
+                <dl class="post-row__meta">
+                  <div>
+                    <dt class="stat-label">Published</dt>
+                    <dd>
+                      <time datetime={p.published}>{date(p.published)}</time>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt class="stat-label">Read</dt>
+                    <dd>{p.readingMinutes} min</dd>
+                  </div>
+                </dl>
+                <div class="post-row__text">
+                  <h2 class="post-row__title">{p.title}</h2>
+                  <p class="post-row__sub">{p.subtitle}</p>
+                  <ul class="post-row__tags" aria-label="Topics">
+                    {p.tags.map((t) => (
+                      <li>{t}</li>
+                    ))}
+                  </ul>
+                </div>
+                <span class="post-row__arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .posts {
+    padding-bottom: clamp(120px, 18vh, 200px);
+  }
+
+  .posts__list {
+    border-top: 1px solid var(--color-line-2);
+  }
+
+  .post-row {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 24px 48px;
+    padding: 40px 4px;
+    border-bottom: 1px solid var(--color-line-2);
+    transition: background-color 0.4s;
+  }
+
+  .post-row:hover {
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .post-row__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-top: 6px;
+  }
+
+  .post-row__meta > div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 6px;
+  }
+
+  .post-row__meta dd {
+    font-size: 15px;
+    color: var(--color-ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .post-row__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(22px, 2.6vw, 38px);
+    line-height: 1.15;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    text-wrap: balance;
+    color: var(--color-ink);
+    transition: color 0.3s;
+  }
+
+  .post-row:hover .post-row__title {
+    color: var(--color-ink-hi);
+  }
+
+  .post-row__sub {
+    max-width: 640px;
+    margin-top: 16px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--color-muted);
+    text-wrap: pretty;
+  }
+
+  .post-row__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 22px;
+  }
+
+  .post-row__tags li {
+    padding: 5px 10px;
+    border: 1px solid var(--color-line-4);
+    border-radius: 2px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-label);
+  }
+
+  .post-row__arrow {
+    padding-top: 6px;
+    font-size: 22px;
+    color: var(--color-label);
+    transition:
+      transform 0.4s var(--ease-out-expo),
+      color 0.3s;
+  }
+
+  .post-row:hover .post-row__arrow {
+    color: var(--color-ink);
+    transform: translate3d(4px, 0, 0);
+  }
+
+  @media (max-width: 760px) {
+    .post-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      padding: 32px 0;
+    }
+
+    .post-row__meta {
+      flex-direction: row;
+      gap: 32px;
+      padding-top: 0;
+    }
+
+    .post-row__arrow {
+      display: none;
+    }
+  }
+</style>

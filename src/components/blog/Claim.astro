@@ -1,0 +1,31 @@
+---
+// A TypeSafe claim, quoted verbatim, then tested against what we measured.
+interface Props {
+  quote: string;
+  verdict: string;
+}
+const { quote, verdict } = Astro.props;
+---
+
+<figure class="claim not-prose my-10 border border-[var(--color-line-4)] bg-[var(--color-bg-raised)]">
+  <div class="flex items-center justify-between gap-3 border-b border-[var(--color-line-2)] px-5 py-2.5 font-medium text-[11px] uppercase tracking-[0.2em]">
+    <span class="text-[var(--color-muted)]">CLAIM UNDER TEST</span>
+    <span class="border border-[var(--color-line-4)] px-2 py-0.5 text-[var(--color-ink)]">{verdict}</span>
+  </div>
+  <blockquote class="px-5 pt-5 text-lg leading-snug text-[var(--color-ink)] sm:text-xl">
+    &ldquo;{quote}&rdquo;
+  </blockquote>
+  <figcaption class="px-5 pt-2 font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-muted)]">
+    <a href="https://typesafe.ai/blog/introducing-system-one-models-and-jev" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--color-ink-hi)]">TypeSafe · Introducing System One models and Jev ↗</a>
+  </figcaption>
+  <dl class="mt-5 grid gap-px border-t border-[var(--color-line-2)] bg-[var(--color-line-2)] sm:grid-cols-2">
+    <div class="bg-[var(--color-bg-raised)] px-5 py-4">
+      <dt class="font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-ink)]">What held</dt>
+      <dd class="mt-2 text-[15px] leading-relaxed text-[var(--color-ink-3)]"><slot name="held" /></dd>
+    </div>
+    <div class="bg-[var(--color-bg-raised)] px-5 py-4">
+      <dt class="font-medium text-[11px] uppercase tracking-[0.2em] text-[var(--color-muted)]">What it doesn't mean</dt>
+      <dd class="mt-2 text-[15px] leading-relaxed text-[var(--color-ink-3)]"><slot name="not" /></dd>
+    </div>
+  </dl>
+</figure>
